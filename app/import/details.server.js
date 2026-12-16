@@ -44,6 +44,16 @@ const UPDATE_VARIANTS = `#graphql
     productVariantsBulkUpdate(productId: $productId, variants: $variants) { userErrors { message } }
   }`;
 
+const ADD_OPTIONS = `#graphql
+  mutation CfsAddOptions($productId: ID!, $options: [OptionCreateInput!]!) {
+    productOptionsCreate(productId: $productId, options: $options, variantStrategy: LEAVE_AS_IS) { userErrors { message } }
+  }`;
+
+const ADD_VARIANTS = `#graphql
+  mutation CfsAddVariants($productId: ID!, $variants: [ProductVariantsBulkInput!]!, $media: [CreateMediaInput!]) {
+    productVariantsBulkCreate(productId: $productId, variants: $variants, media: $media) { userErrors { message } }
+  }`;
+
 const UPDATE_OPTION = `#graphql
   mutation CfsUpdateOption($productId: ID!, $option: OptionUpdateInput!, $values: [OptionValueUpdateInput!]) {
     productOptionUpdate(productId: $productId, option: $option, optionValuesToUpdate: $values) {
@@ -167,6 +177,11 @@ export async function updateProduct(graphql, productId, diff, { sleep } = {}) {
     await write(graphql, UPDATE_PRODUCT, { product: { id: productId, ...diff.fields } }, "productUpdate", "Details", { sleep });
   if (diff.variants.length)
     await write(graphql, UPDATE_VARIANTS, { productId, variants: diff.variants }, "productVariantsBulkUpdate", "Sizes", { sleep });
+  // The option first, so the new variants can name a value for it.
+  if (diff.newOptions?.length)
+    await write(graphql, ADD_OPTIONS, { productId, options: diff.newOptions }, "productOptionsCreate", "New option", { sleep });
+  if (diff.added?.length)
+    await write(graphql, ADD_VARIANTS, { productId, variants: diff.added, media: diff.media }, "productVariantsBulkCreate", "New variants", { sleep });
   if (diff.option) {
     const { values, ...option } = diff.option;
     await write(graphql, UPDATE_OPTION, { productId, option, values }, "productOptionUpdate", "Names", { sleep });

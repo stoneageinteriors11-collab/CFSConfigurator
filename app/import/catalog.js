@@ -80,11 +80,15 @@ export function checkCatalog({ products = [], variants = [], collections = [] })
     const madeToOrder = YES_NO[answer];
     if (madeToOrder === undefined) bad('"Made to order" must be Yes, No or blank');
     if (product.variants.some((v) => v.sizeId === sizeId)) bad(`Size ${sizeId} is listed twice`);
+    if (values.SKU && !/^(CFS|UD|CFS-TYPE)-\d+(-\d+)?$/.test(values.SKU)) bad('"SKU" must look like UD-123 or UD-123-456');
+    if (values.SKU && product.variants.some((v) => v.sku === values.SKU)) bad(`SKU ${values.SKU} is listed twice`);
     if (values.Name && product.variants.some((v) => v.name === values.Name)) bad(`The name "${values.Name}" is listed twice`);
     product.variants.push({
       sizeId,
       name: values.Name,
-      sku: `UD-${id}-${sizeId}`,
+      // A SKU is only given where the variant is another CFS product's, such as another colour.
+      sku: values.SKU || `UD-${id}-${sizeId}`,
+      skuGiven: Boolean(values.SKU),
       price: values.Price,
       compareAt: values["Compare at price"],
       cost: values["Cost price"],
@@ -130,6 +134,10 @@ const seo = (item) =>
     ? { seo: { title: given(item.seoTitle) || undefined, description: given(item.seoDescription) || undefined } }
     : {};
 
+/** "Color; Size" is two options; a variant's name then holds one value for each: "White / 160cm". */
+const optionNames = (product) => product.optionName.split(";").map((n) => n.trim()).filter(Boolean);
+const optionValues = (names, variant) => (names.length > 1 ? variant.name.split(" / ") : [variant.name]);
+
 /** What a product or size needs before it can be created. Returns errors for the preview. */
 export function newProductProblems(product) {
   const errors = [];
@@ -138,8 +146,11 @@ export function newProductProblems(product) {
   for (const url of product.photos.filter((u) => u !== "-" && !isHttps(u)))
     fail("Products", product.row, `Photo link "${url}" must start with https://`);
   if (!product.variants.length) fail("Products", product.row, "A new product needs at least one row on the Variants sheet");
+  const names = optionNames(product);
   for (const v of product.variants) {
     if (!given(v.name)) fail("Variants", v.row, '"Name" is empty');
+    else if (optionValues(names, v).length !== names.length)
+      fail("Variants", v.row, `"Name" needs a value for each of ${names.join(" and ")}, separated by " / "`);
     if (!given(v.price)) fail("Variants", v.row, '"Price" is empty');
     if (given(v.picture ?? "") && !isHttps(v.picture)) fail("Variants", v.row, "The picture link must start with https://");
   }
@@ -153,6 +164,8 @@ export const codeMetafield = (value) => ({ namespace: "custom", key: "cfssku", t
 export function productInput(product, collectionTags = [], collectionIds = []) {
   const picture = (url) => ({ originalSource: url, contentType: "IMAGE" });
   const links = [...product.photos, ...product.variants.map((v) => v.picture ?? "")].filter(given);
+  const names = optionNames(product);
+  const valuesOf = (v) => optionValues(names, v);
   return {
     title: product.title,
     descriptionHtml: toHtml(given(product.description)),
@@ -163,9 +176,12 @@ export function productInput(product, collectionTags = [], collectionIds = []) {
     collections: collectionIds.length ? collectionIds : undefined,
     ...seo(product),
     metafields: given(product.code ?? "") ? [codeMetafield(product.code)] : undefined,
-    productOptions: [{ name: product.optionName, values: product.variants.map((v) => ({ name: v.name })) }],
+    productOptions: names.map((name, at) => ({
+      name,
+      values: [...new Set(product.variants.map((v) => valuesOf(v)[at]))].map((value) => ({ name: value })),
+    })),
     variants: product.variants.map((v) => ({
-      optionValues: [{ optionName: product.optionName, name: v.name }],
+      optionValues: names.map((optionName, at) => ({ optionName, name: valuesOf(v)[at] })),
       sku: v.sku,
       price: money(v.price),
       compareAtPrice: money(given(v.compareAt)),

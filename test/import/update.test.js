@@ -80,11 +80,13 @@ test('a blank cell leaves the value and "-" clears it', async () => {
   assert.deepEqual(diff.variants, [{ id: "gid://v/1", compareAtPrice: null }]);
 });
 
-test("a size that is not in the shop is a problem, not a new size", async () => {
+test("a size that is not in the shop is added as a new variant", async () => {
   const product = await roundTrip((rows) => {
     rows.variants.push({ "Product ID": "7", "Size ID": "9", Name: "Huge", Price: "300" });
   });
-  assert.match(productDiff(product, shopProduct()).problems.join(), /Size 9/);
+  const diff = productDiff(product, shopProduct());
+  assert.deepEqual(diff.problems, []);
+  assert.deepEqual(diff.added.map((v) => [v.price, v.optionValues.map((o) => o.name)]), [["300.00", ["Huge"]]]);
 });
 
 test("a collection named for an existing product adds its tag", () => {

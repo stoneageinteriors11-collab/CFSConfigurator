@@ -153,19 +153,28 @@ function catalogRows(id, converted, rows, range, code) {
       "Compare at price": v.compareAt,
       "Made to order": "Yes",
       "Picture link": v.picture ?? "",
+      SKU: v.sku ?? "",
     })),
   };
 }
 
-/** A product with no options in CFS: its variants and prices are the ones in the Shopify export. */
+const skuProduct = (row) => /^UD-(\d+)(-\d+)?$/.exec(row["Variant SKU"])?.[1];
+
+/**
+ * A normal product: its variants and prices are the ones in the Shopify export. A page that lists
+ * other colours keeps them, each variant with its own CFS SKU; its own colour comes first.
+ */
 function simpleProduct(id, rows, mode) {
-  const own = rows.filter((r) => new RegExp(`^UD-${id}(-\\d+)?$`).test(r["Variant SKU"]));
-  const variants = own.map((r, i) => {
+  const own = rows.filter((r) => skuProduct(r) === id);
+  const others = rows.filter((r) => skuProduct(r) && skuProduct(r) !== id);
+  const variants = [...own, ...others].map((r, i) => {
     const name = [r["Option1 Value"], r["Option2 Value"], r["Option3 Value"]].filter(Boolean).join(" / ") || "Default Title";
     const price = r["Variant Price"];
     const full = Number(r["Variant Compare At Price"]) > Number(price) ? r["Variant Compare At Price"] : "";
     return {
-      id: r["Variant SKU"].split("-")[2] ?? String(i + 1),
+      // With other colours on the page, size IDs can repeat, so the SKU says which is which.
+      id: others.length ? String(i + 1) : (r["Variant SKU"].split("-")[2] ?? String(i + 1)),
+      sku: others.length ? r["Variant SKU"] : "",
       label: name,
       price: mode === "regular" ? full || price : price,
       compareAt: mode === "regular" ? "" : full,
@@ -174,7 +183,8 @@ function simpleProduct(id, rows, mode) {
   });
   const problems = [];
   if (variants.some((v) => !(Number(v.price) > 0))) problems.push("a variant has no price");
-  return { optionName: rows[0]["Option1 Name"] || "Title", variants, groups: [], choices: [], problems, warnings: [] };
+  const names = [1, 2, 3].map((n) => rows[0][`Option${n} Name`]).filter(Boolean);
+  return { optionName: names.join("; ") || "Title", variants, groups: [], choices: [], problems, warnings: [] };
 }
 
 /** Problems the app itself would report when the files are uploaded. */
@@ -257,16 +267,25 @@ export async function buildFiles(data, { works, isDrawing = async () => false })
       fail(["it has no page of its own in the Shopify export"]);
       continue;
     }
-    // Without the other colours' variants and their pictures.
-    const rows = handles.get(handle).map((row) => {
-      const other = /^UD-(\d+)/.exec(row["Variant SKU"])?.[1];
-      if (other && other !== id && !row.Title) return { ...row, "Variant SKU": "", "Variant Image": "" };
-      return row;
-    }).map((row) => {
-      const of = /\/V-(\d+)-/.exec(row["Image Src"] ?? "")?.[1];
-      return of && of !== id ? { ...row, "Image Src": "" } : row;
-    });
-    const plain = !attrs.get(id)?.length && !accessories.get(id)?.some((r) => r.iFlag === "1");
+    const listed = handles.get(handle);
+    const extras = accessories.get(id)?.some((r) => r.iFlag === "1");
+    // A configurator product has accessories or a second kind of choice; any other is a normal one.
+    const configurator = extras || new Set((attrs.get(id) ?? []).map((r) => r.headerTxt)).size > 1;
+    const coloured = listed.some((row) => skuProduct(row) && skuProduct(row) !== id);
+    const plain = !configurator && (!attrs.get(id)?.length || coloured);
+    // A configurator product leaves out the other colours' variants and their pictures.
+    const rows = plain
+      ? listed
+      : listed
+          .map((row) => {
+            const other = skuProduct(row);
+            if (other && other !== id && !row.Title) return { ...row, "Variant SKU": "", "Variant Image": "" };
+            return row;
+          })
+          .map((row) => {
+            const of = /\/V-(\d+)-/.exec(row["Image Src"] ?? "")?.[1];
+            return of && of !== id ? { ...row, "Image Src": "" } : row;
+          });
     const converted = plain
       ? simpleProduct(id, rows, data.mode)
       : convertProduct({

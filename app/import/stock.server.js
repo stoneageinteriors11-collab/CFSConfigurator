@@ -7,6 +7,7 @@ import { cfsStockRows, readCsvRows } from "./stock-file.js";
 
 export const MAX_STOCK_ROWS = 2000;
 const SKUS_AT_ONCE = 40;
+const PRODUCTS_AT_ONCE = 10;
 const SETS_AT_ONCE = 250;
 
 const LOCATIONS = `#graphql
@@ -37,7 +38,7 @@ const BY_PRODUCT = `#graphql
       ... on Product {
         id
         metafields(first: 10, namespace: "custom") { nodes { key value } }
-        variants(first: 2) { nodes { ...CfsStockVariant } }
+        variants(first: 30) { nodes { ...CfsStockVariant } }
       }
     }
   }`;
@@ -135,8 +136,8 @@ async function productsByCode(graphql, codes, location) {
   } while (after);
   const found = new Map(codes.map((code) => [code, []]));
   const all = [...ids.keys()];
-  for (let at = 0; at < all.length; at += SKUS_AT_ONCE) {
-    const { nodes } = await callShopify(graphql, BY_PRODUCT, { ids: all.slice(at, at + SKUS_AT_ONCE), location });
+  for (let at = 0; at < all.length; at += PRODUCTS_AT_ONCE) {
+    const { nodes } = await callShopify(graphql, BY_PRODUCT, { ids: all.slice(at, at + PRODUCTS_AT_ONCE), location });
     for (const product of nodes.filter(Boolean)) found.get(ids.get(product.id)).push(product);
   }
   return found;
@@ -176,50 +177,62 @@ export async function planStock(graphql, bytes, location) {
   const plan = { ...empty, errors: [...read.errors] };
   const skus = read.rows.flatMap((r) => r.skus ?? []);
   const codes = read.rows.flatMap((r) => (r.productCode ? [r.productCode] : []));
-  const bySku = skus.length ? await variantsBySku(graphql, skus, location) : new Map();
   const byCode = codes.length ? await productsByCode(graphql, codes, location) : new Map();
 
-  for (const { row, label, skus: wanted, productCode, quantity, info } of read.rows) {
-    const fail = (message) => plan.errors.push({ sheet: "Stock", row, message });
-    let variant;
-    let owner;
-    if (productCode) {
-      const products = byCode.get(productCode);
-      if (products.length > 1) fail(`${productCode} is on ${products.length} products in the shop`);
-      else if (products[0]?.variants.nodes.length > 1)
-        fail(`${productCode} has several sizes; use the variant stock file for it`);
-      else [owner, variant] = [products[0], products[0]?.variants.nodes[0]];
-      if (products.length > 1 || products[0]?.variants.nodes.length > 1) continue;
-    } else {
-      const variants = wanted.flatMap((sku) => bySku.get(sku) ?? []);
-      if (variants.length > 1) {
-        fail(`${label} is on ${variants.length} variants in the shop`);
-        continue;
-      }
-      [variant] = variants;
-      owner = variant;
+  // A product code names one product: its own variant is the one like its first, not another colour.
+  const ownSku = new Map();
+  const refusedCodes = new Set();
+  for (const { row, productCode } of read.rows.filter((r) => r.productCode)) {
+    const products = byCode.get(productCode);
+    const fail = (message) => {
+      refusedCodes.add(productCode);
+      plan.errors.push({ sheet: "Stock", row, message });
+    };
+    if (products.length > 1) fail(`${productCode} is on ${products.length} products in the shop`);
+    else if (products.length) {
+      const variants = products[0].variants.nodes;
+      const owner = (sku) => /-(\d+)/.exec(sku ?? "")?.[1];
+      const own = variants.filter((v) => owner(v.sku) === owner(variants[0].sku));
+      if (own.length > 1) fail(`${productCode} has several sizes; use the variant stock file for it`);
+      else ownSku.set(productCode, own[0].sku);
     }
-    if (!variant) {
+  }
+
+  const bySku = await variantsBySku(graphql, [...new Set([...skus, ...ownSku.values()])], location);
+
+  for (const { row, label, skus: wanted, productCode, quantity, info } of read.rows) {
+    if (productCode && refusedCodes.has(productCode)) continue;
+    // A SKU is on every colour's page, and all of them hold the same stock.
+    const variants = (productCode ? [ownSku.get(productCode)] : wanted).flatMap((sku) => bySku.get(sku) ?? []);
+    if (!variants.length) {
       plan.unknown.push(label);
       continue;
     }
-    const item = variant.inventoryItem;
-    // null: the variant is not stocked at this location yet.
-    const current = item.inventoryLevel?.quantities[0]?.quantity ?? null;
-    const stocking = quantity !== null && (current !== quantity || !item.tracked);
-    const details = detailChanges(owner, info);
-    if (!stocking && !details.length) plan.unchanged += 1;
-    else
-      plan.changes.push({
-        sku: label,
-        title: `${variant.product.title}: ${variant.title}`,
-        itemId: item.id,
-        tracked: item.tracked,
-        from: current,
-        to: stocking ? quantity : null,
-        details,
-        detailOwner: productCode ? "PRODUCT" : "PRODUCTVARIANT",
-      });
+    if (!productCode && new Set(variants.map((v) => v.sku)).size > 1) {
+      plan.errors.push({ sheet: "Stock", row, message: `${label} matches more than one SKU in the shop` });
+      continue;
+    }
+    for (const [at, variant] of variants.entries()) {
+      const item = variant.inventoryItem;
+      // null: the variant is not stocked at this location yet.
+      const current = item.inventoryLevel?.quantities[0]?.quantity ?? null;
+      const stocking = quantity !== null && (current !== quantity || !item.tracked);
+      // Product details belong to the product named by the code, so they are saved once.
+      const owner = productCode ? byCode.get(productCode)[0] : variant;
+      const details = productCode && at > 0 ? [] : detailChanges(owner, info);
+      if (!stocking && !details.length) plan.unchanged += 1;
+      else
+        plan.changes.push({
+          sku: label,
+          title: `${variant.product.title}: ${variant.title}`,
+          itemId: item.id,
+          tracked: item.tracked,
+          from: current,
+          to: stocking ? quantity : null,
+          details,
+          detailOwner: productCode ? "PRODUCT" : "PRODUCTVARIANT",
+        });
+    }
   }
   return plan;
 }
@@ -305,11 +318,13 @@ const EXPORT = `#graphql
 export async function stockRows(graphql, { brand, location }) {
   const query = brand ? `vendor:"${brand.replace(/["\\]/g, "\\$&")}"` : "";
   const rows = [];
+  const listed = new Set();
   let after = null;
   do {
     const { productVariants: page } = await callShopify(graphql, EXPORT, { query, location, after });
     for (const v of page.nodes) {
-      if (!v.sku) continue;
+      if (!v.sku || listed.has(v.sku)) continue;
+      listed.add(v.sku);
       const quantity = v.inventoryItem.inventoryLevel?.quantities[0]?.quantity;
       rows.push({ SKU: v.sku, Product: v.product.title, Size: v.title, Stock: quantity ?? "" });
     }

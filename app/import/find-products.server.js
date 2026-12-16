@@ -8,7 +8,7 @@ export const VARIANTS_BY_SKU_QUERY = `#graphql
   query CfsImportVariantsBySku($query: String!) {
     productVariants(first: 250, query: $query) {
       pageInfo { hasNextPage }
-      nodes { sku product { id } }
+      nodes { sku product { id variants(first: 1) { nodes { sku } } } }
     }
   }`;
 
@@ -23,9 +23,11 @@ async function findOne(graphql, id) {
   if (variants.pageInfo.hasNextPage) return { error: PARTIAL };
 
   // Shopify's search matches loosely, so only exact SKU patterns count.
+  const mine = (sku) => Boolean(sizeIdOf(sku, id)) || sku === `UD-${id}` || sku === `CFS-${id}`;
+  // A colour is also listed on the other colours' pages; its own page is the one it comes first on.
   const productIds = new Set(
     variants.nodes
-      .filter((v) => sizeIdOf(v.sku, id) || v.sku === `UD-${id}` || v.sku === `CFS-${id}`)
+      .filter((v) => mine(v.sku) && mine(v.product.variants?.nodes[0]?.sku ?? v.sku))
       .map((v) => v.product.id),
   );
   if (productIds.size === 0)

@@ -21,7 +21,7 @@ export const FILES = [
     label: "Shopify product export (titles, text, photos)",
     columns: ["Handle", "Variant SKU"],
     keep: ["Title", "Body (HTML)", "Vendor", "Type", "Tags", "Image Src", "Image Position", "SEO Title", "SEO Description", "Mapped Range Name",
-      "Option1 Name", "Option1 Value", "Option2 Value", "Option3 Value", "Variant Price", "Variant Compare At Price", "Variant Image"],
+      "Option1 Name", "Option2 Name", "Option3 Name", "Option1 Value", "Option2 Value", "Option3 Value", "Variant Price", "Variant Compare At Price", "Variant Image"],
   },
   { key: "ranges", label: "Ranges export (optional, for collections)", columns: ["vTitle", "vImage"], keep: ["iBrandId", "eStatus", "tDescription"], optional: true },
 ];

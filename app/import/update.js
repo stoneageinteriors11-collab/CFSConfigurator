@@ -46,7 +46,8 @@ function seoChanges(changes, item, current) {
 
 /**
  * product: from checkCatalog. current: from loadProductDetail.
- * Returns { changes, problems, fields, variants, option } for the update.
+ * Returns { changes, problems, fields, variants, option, added, newOptions, media } for the update.
+ * A row the shop does not have is added as a new variant. Nothing is ever removed.
  */
 export function productDiff(product, current) {
   const changes = [];
@@ -81,19 +82,44 @@ export function productDiff(product, current) {
   if (single && product.optionNameGiven)
     optionName = changed(changes, "Option name", product.optionNameGiven, single.name);
 
+  const sheetNames = String(product.optionName ?? "Size").split(";").map((n) => n.trim()).filter(Boolean);
+  /** { option name (lower case): value } for a sheet row. */
+  const valuesOf = (row) => {
+    const parts = sheetNames.length > 1 ? (row.name ?? "").split(" / ") : [row.name ?? ""];
+    return Object.fromEntries(sheetNames.map((name, at) => [name.toLowerCase(), parts[at] ?? ""]));
+  };
+  const sameValues = (v, row) => {
+    const values = valuesOf(row);
+    return v.selectedOptions?.length === sheetNames.length && v.selectedOptions.every((o) => values[o.name.toLowerCase()] === o.value);
+  };
+
   const variants = [];
+  const matched = [];
+  const unmatched = [];
   for (const row of product.variants) {
-    const match = current.variants.find((v) => {
+    let match = current.variants.find((v) => {
+      if (row.skuGiven) return v.sku === row.sku;
       const sku = skuOf(v, current.variants.length === 1);
       return sku?.id === product.id && sku.size === row.sizeId;
     });
+    // A variant made before it had this SKU is known by its option values, and takes the SKU.
+    const renamed =
+      !match && row.skuGiven
+        ? current.variants.find((v) => sameValues(v, row) && !product.variants.some((other) => other.sku === v.sku))
+        : null;
+    match ??= renamed;
     if (!match) {
-      problems.push(`Size ${row.sizeId} is not in the shop; an upload does not add sizes to an existing product`);
+      unmatched.push(row);
       continue;
     }
+    matched.push([row, match]);
     const at = (label) => `${match.title}: ${label}`;
     const update = {};
     const item = {};
+    if (renamed) {
+      changes.push({ label: at("SKU"), from: match.sku, to: row.sku });
+      item.sku = row.sku;
+    }
     if (row.price === CLEAR) problems.push(`${match.title}: a price cannot be cleared`);
     else {
       const price = changed(changes, at("Price"), row.price, fixed(match.price), fixed);
@@ -128,7 +154,46 @@ export function productDiff(product, current) {
     renames.length || optionName
       ? { id: single.id, ...(optionName ? { name: optionName } : {}), values: renames }
       : null;
-  return { changes, problems, fields, variants, option };
+  const added = [];
+  const newOptions = [];
+  const media = [];
+  if (unmatched.length) {
+    const have = (current.options ?? []).map((o) => o.name.toLowerCase());
+    const wanted = sheetNames.map((n) => n.toLowerCase());
+    if (have.some((name) => !wanted.includes(name)))
+      problems.push(`New variants need the options ${sheetNames.join(" and ")}, but the product has ${current.options.map((o) => o.name).join(" and ")}`);
+    else {
+      // An option the product does not have yet: its variants so far all take one value.
+      for (const name of sheetNames.filter((n) => !have.includes(n.toLowerCase()))) {
+        const values = [...new Set(matched.map(([row]) => valuesOf(row)[name.toLowerCase()]))];
+        if (values.length !== 1 || !values[0]) problems.push(`The "${name}" of the variants already in the shop cannot be told from the file`);
+        else {
+          newOptions.push({ name, values: [{ name: values[0] }] });
+          changes.push({ label: "New option", from: "", to: `${name}: ${values[0]}` });
+        }
+      }
+      for (const row of unmatched) {
+        const values = valuesOf(row);
+        if (Object.values(values).some((v) => !v) || !row.price || row.price === CLEAR) {
+          problems.push(`A new variant (size ${row.sizeId}) needs a name for each option and a price`);
+          continue;
+        }
+        const picture = row.picture && row.picture !== CLEAR ? row.picture : "";
+        if (picture && !media.some((m) => m.originalSource === picture)) media.push({ originalSource: picture, mediaContentType: "IMAGE" });
+        changes.push({ label: "New variant", from: "", to: `${row.name} at ${fixed(row.price)}` });
+        added.push({
+          optionValues: sheetNames.map((optionName) => ({ optionName, name: values[optionName.toLowerCase()] })),
+          price: fixed(row.price),
+          compareAtPrice: row.compareAt && row.compareAt !== CLEAR ? fixed(row.compareAt) : undefined,
+          barcodes: row.barcode && row.barcode !== CLEAR ? [{ value: row.barcode }] : undefined,
+          inventoryPolicy: row.madeToOrder === false ? "DENY" : "CONTINUE",
+          inventoryItem: { sku: row.sku, tracked: true },
+          mediaSrc: picture ? [picture] : undefined,
+        });
+      }
+    }
+  }
+  return { changes, problems, fields, variants, option, added, newOptions, media };
 }
 
 /** The same for a collection: its description and search text. Its name, tag and picture stay. */
@@ -155,6 +220,8 @@ export function exportRows(details) {
       skipped.push(product.title);
       continue;
     }
+    // Variants that are other CFS products, such as other colours, are named by their SKU.
+    const mixed = sized.some((s) => s.sku.id !== id);
     products.push({
       "Product ID": id,
       Title: product.title,
@@ -162,18 +229,17 @@ export function exportRows(details) {
       Brand: product.vendor,
       "Product type": product.productType,
       Tags: product.tags.join("; "),
-      "Option name": product.options.length === 1 ? product.options[0].name : "",
+      "Option name": product.options.map((o) => o.name).join("; "),
       "Photo links": cell((product.media?.nodes ?? []).map((m) => m.image?.url).filter(Boolean).join("; ")),
       "SEO title": text(product.seo?.title),
       "SEO description": text(product.seo?.description),
       Collections: "",
       "CFS SKU": product.code?.value ?? "",
     });
-    for (const { v, sku } of sized) {
-      if (sku.id !== id) continue;
+    for (const [at, { v, sku }] of sized.entries()) {
       variants.push({
         "Product ID": id,
-        "Size ID": sku.size,
+        "Size ID": mixed ? String(at + 1) : sku.size,
         Name: v.title,
         Price: fixed(v.price),
         "Compare at price": fixed(v.compareAtPrice),
@@ -181,6 +247,7 @@ export function exportRows(details) {
         Barcode: v.barcodes?.nodes[0]?.value ?? "",
         "Weight (kg)": weightKg(v),
         "Made to order": v.inventoryPolicy === "CONTINUE" ? "Yes" : "No",
+        SKU: mixed ? v.sku : "",
       });
     }
   }

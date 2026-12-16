@@ -65,6 +65,7 @@ export const VARIANT_COLUMNS = [
   "Weight (kg)",
   "Made to order",
   "Picture link",
+  "SKU",
 ];
 export const STOCK_COLUMNS = ["SKU", "Product", "Size", "Stock"];
 export const COLLECTION_COLUMNS = ["Name", "Tag", "Description", "Picture link", "SEO title", "SEO description"];

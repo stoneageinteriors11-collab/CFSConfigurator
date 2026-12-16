@@ -163,6 +163,10 @@ files were received on 16 December 2026:
   an exported file updates text and prices (blank keeps a value, `-` clears it); photos stay.
 - Built: bulk upload, on the "Convert from CFS" tab. It converts and imports 20 products at a
   time from the browser, and can be run again safely.
+- Built: two kinds of product on conversion. A configurator product (accessories, or a second kind
+  of choice in CFS) has its sizes as variants and its choices as options. A normal product has
+  colour and size as variants, the other colours listed on its CFS export page included, each
+  under its own SKU.
 - Built: stock quantities, on the "Stock" tab: export SKUs with their stock at a location, edit,
   preview and import.
 - Built: on import, choice and size pictures are copied into Shopify's Files. Products can be

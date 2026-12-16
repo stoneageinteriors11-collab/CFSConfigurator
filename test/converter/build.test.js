@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { buildFiles } from "../../app/convert/build.js";
 import { csvParser } from "../../app/convert/csv.js";
 import { FILES, rowPicker } from "../../app/convert/pick.js";
-import { checkCatalog } from "../../app/import/catalog.js";
+import { checkCatalog, productInput } from "../../app/import/catalog.js";
 import { readWorkbook } from "../../app/import/spreadsheet.server.js";
 
 test("the parser reads quoted cells split anywhere between chunks", () => {
@@ -57,7 +57,7 @@ test("builds the three upload files the Import tabs read", async () => {
   assert.equal(options.choices[0].values.Choice, "Oak");
 });
 
-test("a colour's page listing the other colours still converts, with only its own variants", async () => {
+test("a normal product keeps the other colours as variants, its own first, under their SKUs", async () => {
   const row = (sku, title, value) => ({ Handle: "oak", Title: title, Tags: "", "Variant SKU": sku, "Option1 Name": "Color", "Option1 Value": value, "Variant Price": "10.00" });
   const out = await buildFiles(
     { ...data, ids: ["7"], attrs: [], shopify: [row("UD-7-1", "Oak Chest", "Oak"), row("UD-9-1", "", "White")], ranges: [] },
@@ -65,7 +65,21 @@ test("a colour's page listing the other colours still converts, with only its ow
   );
   assert.deepEqual(out.problems, []);
   const read = await readWorkbook(out.files[0].bytes);
-  assert.deepEqual(read.variants.map((v) => v.values.Name), ["Oak"]);
+  assert.deepEqual(read.variants.map((v) => [v.values.Name, v.values.SKU]), [["Oak", "UD-7-1"], ["White", "UD-9-1"]]);
+});
+
+test("colour and size become two options; a configurator product keeps only its own", async () => {
+  const row = (sku, title, colour, size) => ({ Handle: "oak", Title: title, Tags: "", "Variant SKU": sku, "Option1 Name": "Color", "Option2 Name": "Size", "Option1 Value": colour, "Option2 Value": size, "Variant Price": "10.00" });
+  const shopify = [row("UD-7-1", "Oak Table", "Oak", "160cm"), row("UD-9-2", "", "White", "160cm")];
+  const normal = await buildFiles({ ...data, ids: ["7"], attrs: [], shopify, ranges: [] }, { works: async () => true });
+  const product = checkCatalog(await readWorkbook(normal.files[0].bytes)).products.get("7");
+  const input = productInput(product);
+  assert.deepEqual(input.productOptions.map((o) => [o.name, o.values.map((v) => v.name)]), [["Color", ["Oak", "White"]], ["Size", ["160cm"]]]);
+  assert.deepEqual(input.variants.map((v) => v.sku), ["UD-7-1", "UD-9-2"]);
+
+  const configurator = await buildFiles({ ...data, ids: ["7"], shopify: [...data.shopify, row("UD-9-2", "", "White", "")].map((r) => ({ ...r, Handle: "oak" })) }, { works: async () => true });
+  const read = await readWorkbook(configurator.files.find((f) => f.name.startsWith("2-")).bytes);
+  assert.deepEqual(read.variants.map((v) => v.values.SKU), [""]);
 });
 
 test("unnamed handle choices become the Handle variants", async () => {
