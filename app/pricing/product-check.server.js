@@ -1,7 +1,7 @@
 // Checks whether the app can price and sell each CFS product right now, using the same
 // pricing code as the shop. Read only: nothing in Shopify is changed.
 import { loadConfigurableProduct } from "./load-product.server.js";
-import { quoteConfiguration, resolveAssignment, unsupportedReason } from "./quote.server.js";
+import { quoteConfiguration, resolveAssignment, unsupportedReason, sizeOnSale } from "./quote.server.js";
 
 // The products in scope for now: the seven CFS configuration test products.
 export const CHECKED_PRODUCTS_QUERY = `#graphql
@@ -68,7 +68,7 @@ export function checkProduct(product) {
   const { workflow } = product;
   const summary = {
     sizes: product.variants.length,
-    sizesOnSale: product.variants.filter((v) => v.inventoryQuantity > 0).length,
+    sizesOnSale: product.variants.filter(sizeOnSale).length,
     groups: Array.isArray(workflow?.groups) ? workflow.groups.length : 0,
     choices: product.options.length,
     fromCents: null,
@@ -86,7 +86,7 @@ export function checkProduct(product) {
   }
 
   for (const variant of product.variants) {
-    if (!(variant.inventoryQuantity > 0)) continue;
+    if (!sizeOnSale(variant)) continue;
     const size = `Size ${variant.title} (${variant.sku || "no SKU"})`;
     const modelId = product.modelCards?.[variant.sku]?.source_id;
     if (!modelId) {

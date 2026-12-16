@@ -146,7 +146,7 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
     } catch {
       live = null;
     }
-    if (!live || live.ordinary) {
+    if (!live) {
       done.push({ ...entry, status: "failed", ready: false, message: CANNOT_READ, backupId: null });
       await record({});
       continue;

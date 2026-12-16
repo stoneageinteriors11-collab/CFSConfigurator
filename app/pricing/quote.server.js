@@ -97,6 +97,15 @@ const displayOf = (product, variant) => ({
   imageUrl: product.imageUrl ?? null,
 });
 
+/**
+ * Whether a configured size can be sold. CFS tracks stock on every size, so an untracked one is
+ * refused. A made-to-order size ("continue selling" in Shopify) needs no stock.
+ */
+export function sizeOnSale(variant) {
+  if (variant.inventoryItem?.tracked !== true) return false;
+  return variant.inventoryPolicy === "CONTINUE" || variant.inventoryQuantity > 0;
+}
+
 /** Prices a product with no configuration at its Shopify variant price. */
 export function quoteOrdinaryProduct(product, { variantId, choiceIds }) {
   const fail = (code) => ({ ok: false, errors: [{ code }] });
@@ -134,8 +143,7 @@ export function quoteConfiguration(product, { variantId, choiceIds, quantities =
 
   const variant = product.variants.find((v) => v.id === variantId);
   if (!variant) return fail({ code: "unknown_variant" });
-  // CFS tracks stock on every configured size and does not oversell, so an untracked size is refused too.
-  if (variant.inventoryItem?.tracked !== true || !(variant.inventoryQuantity > 0)) {
+  if (!sizeOnSale(variant)) {
     return fail({ code: "variant_unavailable" });
   }
 

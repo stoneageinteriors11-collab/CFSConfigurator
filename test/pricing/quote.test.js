@@ -148,3 +148,10 @@ test("refuses a later choice when its optional prerequisite is not selected", ()
     { code: "prerequisite_missing", group: "Select Fabric", requires: "Select Drawer" },
   ]);
 });
+
+test("a made-to-order size (continue selling) can be bought with no stock", () => {
+  const product = copy();
+  product.variants[0].inventoryQuantity = 0;
+  product.variants[0].inventoryPolicy = "CONTINUE";
+  assert.equal(quote([TWO_DRAWERS, CARLTON_BLACK], VARIANT_2FT6, product).ok, true);
+});

@@ -162,10 +162,14 @@ test("an ordinary product follows Shopify: no limit when it allows overselling o
   }
 });
 
-test("a configured size is always held to its stock, and refused if its stock is not tracked", async () => {
-  const overselling = await check([bedLine({ quantity: 6 })], { [BED]: shopifyBed({ variant: { inventoryPolicy: "CONTINUE" } }) });
-  assert.deepEqual(overselling.problems, [{ lineId: "bed-line", code: "insufficient_stock", available: 5 }]);
+test("a made-to-order configured size (continue selling) has no stock limit", async () => {
+  for (const inventoryQuantity of [5, 0]) {
+    const products = { [BED]: shopifyBed({ variant: { inventoryPolicy: "CONTINUE", inventoryQuantity } }) };
+    assert.equal((await check([bedLine({ quantity: 6 })], products)).ok, true);
+  }
+});
 
+test("a configured size is otherwise held to its stock, and refused if its stock is not tracked", async () => {
   const untracked = await check([bedLine()], { [BED]: shopifyBed({ variant: { inventoryItem: { tracked: false } } }) });
   assert.equal(untracked.problems[0].code, "variant_unavailable");
 });

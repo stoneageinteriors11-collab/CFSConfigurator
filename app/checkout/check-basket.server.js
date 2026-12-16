@@ -16,9 +16,10 @@ function quantityByVariant(lines) {
   return totals;
 }
 
-// Configured sizes are always held to their stock, as the price check requires. Ordinary products follow Shopify's own setting.
+// "Continue selling" (made to order) has no limit. Otherwise configured sizes are held to their stock,
+// and ordinary products are too unless Shopify does not track them.
 const stockIsLimited = (product, variant) =>
-  !product.ordinary || (variant.inventoryPolicy !== "CONTINUE" && variant.inventoryItem?.tracked !== false);
+  variant.inventoryPolicy !== "CONTINUE" && (!product.ordinary || variant.inventoryItem?.tracked !== false);
 
 function checkLine(line, product, wanted) {
   const lineId = line.id;

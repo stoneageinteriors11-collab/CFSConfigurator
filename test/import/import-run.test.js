@@ -550,3 +550,20 @@ test("only a stopped run of this shop, where importing is switched on, can be cl
   assert.deepEqual(await clean(ctx), { error: "Only an import that stopped part-way can be cleaned up" });
   assert.equal(ctx.s.store.calls.deletes.length, 0);
 });
+
+test("a product with no options yet gets its first options", async () => {
+  const fixture = { ...load("natural-gold"), title: "Natural Gold" };
+  const rows = exportRows(NG, fixture);
+  const fresh = { ...fixture, ordinary: true };
+  const store = fakeStore([fresh]);
+  const current = await loadConfigurableProduct(store.graphql, fresh.productId);
+  const { product, errors } = buildProduct({ cfsProductId: NG, ...rows }, current);
+  assert.deepEqual(errors, []);
+
+  const db = fakeDatabase();
+  const plans = [{ cfsProductId: NG, productId: fresh.productId, title: current.title, current, product }];
+  await run(db, { graphql: store.graphql, plans }, await begin(db, plans));
+
+  assert.equal(db.runs[0].results.done[0].status, "imported");
+  assert.equal(fresh.options.length, product.options.length);
+});

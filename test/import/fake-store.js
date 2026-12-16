@@ -66,6 +66,7 @@ export function fakeStore(products, failures = {}) {
         product.workflow = value("workflow");
         product.modelCards = value("model_cards");
         product.optionCosts = value("option_costs");
+        delete product.ordinary;
       }
       if (failures.switchThrows) {
         broken = Boolean(failures.unreadable);

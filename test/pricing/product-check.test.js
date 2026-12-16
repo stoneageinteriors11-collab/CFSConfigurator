@@ -84,3 +84,14 @@ test("every listed product is read and checked", async () => {
   assert.equal(result.title, "Natural Gold");
   assert.equal(result.ready, false);
 });
+
+test("made-to-order sizes with no stock count as on sale", () => {
+  const product = copy();
+  for (const variant of product.variants) {
+    variant.inventoryQuantity = 0;
+    variant.inventoryPolicy = "CONTINUE";
+  }
+  const result = checkProduct(product);
+  assert.equal(result.sizesOnSale, product.variants.length);
+  assert.ok(!hasProblem(result, /No size is in stock/));
+});
