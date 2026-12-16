@@ -27,13 +27,16 @@ function addPublishing(plans, preview, choice, only) {
  * runInBackground(work, runId) must call work(graphql) later, with a Shopify client that lasts beyond
  * this request. Returns { runId } or { errors }.
  */
-export async function startImport({ db, graphql, shop, bytes, fileName, createdBy, createdByName, runInBackground, only, publish = null }) {
+export async function startImport({ db, graphql, shop, bytes, fileName, createdBy, createdByName, runInBackground, only, publish = null, concurrency }) {
   // Refuse before the slow checks when this store may not be written to (beginRun checks again).
   if (!writesAllowed(shop)) return { errors: ["Importing is not switched on for this store"] };
   // The sheet is checked again now, not trusted from the preview: Shopify may have changed since.
   const { preview, plans } = await prepareImport(graphql, bytes, { only });
   if (!preview.importable) {
-    return { errors: ["The file no longer previews as ready to import; preview it again"] };
+    return {
+      errors: ["The file no longer previews as ready to import; preview it again"],
+      problems: preview.errors,
+    };
   }
   if (publish) addPublishing(plans, preview, publish, only);
   if (!plans.length) return { errors: ["Nothing to import: the sheet matches the store"] };
@@ -50,7 +53,7 @@ export async function startImport({ db, graphql, shop, bytes, fileName, createdB
   if (started.error) return { errors: [started.error] };
 
   runInBackground(
-    (backgroundGraphql) => runPlans({ db, graphql: backgroundGraphql, run: started.run, plans }),
+    (backgroundGraphql) => runPlans({ db, graphql: backgroundGraphql, run: started.run, plans, concurrency }),
     started.run.id,
   );
   return { runId: started.run.id };

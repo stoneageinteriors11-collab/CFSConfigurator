@@ -51,6 +51,9 @@ export function convertProduct({ id, attrs, accessories, prices, mode }) {
     problems.push("it has no options in the export");
     return out;
   }
+  // Some handle choices have no heading in CFS; their names say what they are.
+  if (attrs.every((r) => heading(r.headerTxt) || /\bHandle\b/i.test(r.vOptions)))
+    attrs = attrs.map((r) => (heading(r.headerTxt) ? r : { ...r, headerTxt: "Select Handle" }));
   if (attrs.some((r) => !heading(r.headerTxt))) {
     problems.push("an option has no heading, so it cannot be named");
     return out;

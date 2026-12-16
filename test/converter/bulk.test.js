@@ -17,11 +17,9 @@ function fakeApi() {
         files: ["1-collections.xlsx", "2-products.xlsx", "3-options.xlsx"].map((name) => ({ name, ids })),
       };
     },
-    preview: async (file, tab) =>
-      tab === "options" && file.ids.includes("2")
-        ? { importable: false, errors: [{ product: "2", message: "bad code" }] }
-        : { importable: true, errors: [] },
     start: async (file, tab, publish) => {
+      if (tab === "options" && file.ids.includes("2"))
+        return { errors: ["not ready"], problems: [{ product: "2", message: "bad code" }] };
       calls.push(["start", tab, publish?.active ?? null]);
       return { runId: tab };
     },

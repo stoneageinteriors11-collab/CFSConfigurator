@@ -69,7 +69,8 @@ test("refuses import when the file no longer previews as ready", async () => {
     rows.choices[0]["Price (£)"] = "abc";
   });
   const { result, background } = await start(db, bad);
-  assert.deepEqual(result, { errors: ["The file no longer previews as ready to import; preview it again"] });
+  assert.deepEqual(result.errors, ["The file no longer previews as ready to import; preview it again"]);
+  assert.ok(result.problems.length, "the bulk upload needs to know which products to leave out");
   assert.equal(db.runs.length, 0);
   assert.equal(background.length, 0);
 

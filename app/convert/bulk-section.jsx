@@ -11,12 +11,11 @@ async function answer(response) {
   return body;
 }
 
-function send(file, tab, intent, publish) {
+function send(file, tab, publish) {
   const form = new FormData();
   const bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
   form.set("file", new Blob([bytes], { type: XLSX_TYPE }), file.name);
   form.set("tab", tab);
-  form.set("intent", intent);
   if (publish?.active) form.set("active", "1");
   for (const id of publish?.channels ?? []) form.append("channel", id);
   for (const id of publish?.hold ?? []) form.append("hold", id);
@@ -25,8 +24,7 @@ function send(file, tab, intent, publish) {
 
 const apiFor = (convertIds) => ({
   convert: convertIds,
-  preview: (file, tab) => send(file, tab, "preview"),
-  start: (file, tab, publish) => send(file, tab, "import", publish),
+  start: send,
   run: (id) => fetch(`/app/import/runs/${id}`).then(answer),
 });
 

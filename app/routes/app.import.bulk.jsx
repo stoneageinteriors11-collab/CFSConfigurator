@@ -1,9 +1,9 @@
-// Preview and import of one file for the bulk upload, answering as JSON. The same checks as the
-// Import page's own tabs.
+// Import of one file for the bulk upload, answering as JSON. The same checks as the Import
+// page's own tabs.
 import db from "../db.server";
 import { authenticate } from "../shopify.server";
 import { backgroundRunnerFor } from "../import/background.server.js";
-import { MAX_FILE_BYTES, previewImport } from "../import/preview.server.js";
+import { MAX_FILE_BYTES } from "../import/preview.server.js";
 import { publishChoice } from "../import/publish.server.js";
 import { staffFrom } from "../import/staff.server.js";
 import { startImport } from "../import/start-import.server.js";
@@ -19,10 +19,6 @@ export const action = async ({ request }) => {
   // eslint-disable-next-line no-undef
   const bytes = Buffer.from(await file.arrayBuffer());
   const only = String(form.get("tab"));
-  if (form.get("intent") !== "import") {
-    const { importable, errors } = await previewImport(admin.graphql, bytes, { only });
-    return Response.json({ importable, errors });
-  }
   const staff = staffFrom(session, sessionToken);
   return Response.json(
     await startImport({
@@ -32,6 +28,8 @@ export const action = async ({ request }) => {
       bytes,
       only,
       publish: publishChoice(form),
+      // Several products at once; Shopify's own limits are waited out.
+      concurrency: 4,
       fileName: `bulk ${file.name}`,
       createdBy: staff.id,
       createdByName: staff.name,

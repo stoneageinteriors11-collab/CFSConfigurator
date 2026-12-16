@@ -2,6 +2,7 @@
 // ({PREFIX}-{productId}-{sizeId}, or {PREFIX}-{productId} for a product with no sizes). Read only.
 import { loadConfigurableProduct } from "../pricing/load-product.server.js";
 import { sizeIdOf } from "./build-product.js";
+import { callShopify } from "./shopify-writes.server.js";
 
 export const VARIANTS_BY_SKU_QUERY = `#graphql
   query CfsImportVariantsBySku($query: String!) {
@@ -16,10 +17,7 @@ const PARTIAL =
 
 async function findOne(graphql, id) {
   const query = `sku:CFS-${id}-* OR sku:UD-${id}-* OR sku:CFS-TYPE-${id}-* OR sku:CFS-${id} OR sku:UD-${id}`;
-  const response = await graphql(VARIANTS_BY_SKU_QUERY, {
-    variables: { query },
-  });
-  const { data } = await response.json();
+  const data = await callShopify(graphql, VARIANTS_BY_SKU_QUERY, { query });
   const variants = data?.productVariants;
   if (!variants) return { error: PARTIAL };
   if (variants.pageInfo.hasNextPage) return { error: PARTIAL };
@@ -44,19 +42,23 @@ async function findOne(graphql, id) {
   return product ? { product } : { error: PARTIAL };
 }
 
-/** Map of CFS product ID to { product } or { error }. Products are looked up one at a time. */
+const AT_ONCE = 4;
+
+/** Map of CFS product ID to { product } or { error }, in the order given. */
 export async function findProducts(graphql, cfsProductIds) {
-  const found = new Map();
-  for (const id of cfsProductIds) {
-    if (found.has(id)) continue;
-    try {
-      found.set(id, await findOne(graphql, id));
-    } catch {
-      // A rate limit or network hiccup affects this product only, not the whole preview.
-      found.set(id, {
-        error: "Shopify could not be read for this product just now; try again",
-      });
+  const ids = [...new Set(cfsProductIds)];
+  const found = new Map(ids.map((id) => [id, null]));
+  const waiting = [...ids];
+  const worker = async () => {
+    for (let id = waiting.shift(); id !== undefined; id = waiting.shift()) {
+      try {
+        found.set(id, await findOne(graphql, id));
+      } catch {
+        // A rate limit or network hiccup affects this product only, not the whole preview.
+        found.set(id, { error: "Shopify could not be read for this product just now; try again" });
+      }
     }
-  }
+  };
+  await Promise.all(Array.from({ length: Math.min(AT_ONCE, ids.length) }, worker));
   return found;
 }

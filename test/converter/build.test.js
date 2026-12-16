@@ -56,3 +56,25 @@ test("builds the three upload files the Import tabs read", async () => {
   assert.match(collections.collections[0].values["Picture link"], /images\/6\/3-o\.jpg$/);
   assert.equal(options.choices[0].values.Choice, "Oak");
 });
+
+test("a colour's page listing the other colours still converts, with only its own variants", async () => {
+  const row = (sku, title, value) => ({ Handle: "oak", Title: title, Tags: "", "Variant SKU": sku, "Option1 Name": "Color", "Option1 Value": value, "Variant Price": "10.00" });
+  const out = await buildFiles(
+    { ...data, ids: ["7"], attrs: [], shopify: [row("UD-7-1", "Oak Chest", "Oak"), row("UD-9-1", "", "White")], ranges: [] },
+    { works: async () => true },
+  );
+  assert.deepEqual(out.problems, []);
+  const read = await readWorkbook(out.files[0].bytes);
+  assert.deepEqual(read.variants.map((v) => v.values.Name), ["Oak"]);
+});
+
+test("unnamed handle choices become the Handle variants", async () => {
+  const handle = (id, name) => ({ iProductId: "7", iProAttrId: id, headerTxt: "", vOptions: name, fPrice: "100", iProAttrParentId: "0", steps: "0", iDispOrder: "0", iDimensions: "" });
+  const out = await buildFiles(
+    { ...data, ids: ["7"], attrs: [handle("1", "Aluminium Handle"), handle("2", "Grey Handle")] },
+    { works: async () => true },
+  );
+  assert.deepEqual(out.problems, []);
+  const read = await readWorkbook(out.files[1].bytes);
+  assert.equal(read.products[0].values["Option name"], "Handle");
+});

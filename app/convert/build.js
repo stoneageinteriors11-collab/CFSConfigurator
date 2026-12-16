@@ -230,10 +230,11 @@ export async function buildFiles(data, { works, isDrawing = async () => false })
   const accessories = groupBy(data.accessories, (r) => r.iProductId);
   const prices = groupBy(data.prices, (r) => r["Product Id"]);
   const handles = groupBy(data.shopify, (r) => r.Handle);
+  // A colour's page also lists the other colours, so a product's own page is the one it heads.
   const handleOf = new Map();
   for (const row of data.shopify) {
     const id = /^UD-(\d+)/.exec(row["Variant SKU"])?.[1];
-    if (id) handleOf.set(id, row.Handle);
+    if (id && row.Title && !handleOf.has(id)) handleOf.set(id, row.Handle);
   }
   const rangeNames = new Set(data.ranges.map((r) => r.vTitle));
 
@@ -251,15 +252,18 @@ export async function buildFiles(data, { works, isDrawing = async () => false })
     }
     const handle = handleOf.get(id);
     if (!handle) {
-      fail(["it is not in the Shopify export"]);
+      fail(["it has no page of its own in the Shopify export"]);
       continue;
     }
-    const rows = handles.get(handle);
-    const others = rows.map((r) => /^UD-(\d+)/.exec(r["Variant SKU"])?.[1]).filter((p) => p && p !== id);
-    if (others.length) {
-      fail([`its Shopify product also holds CFS product ${[...new Set(others)].join(", ")}`]);
-      continue;
-    }
+    // Without the other colours' variants and their pictures.
+    const rows = handles.get(handle).map((row) => {
+      const other = /^UD-(\d+)/.exec(row["Variant SKU"])?.[1];
+      if (other && other !== id && !row.Title) return { ...row, "Variant SKU": "", "Variant Image": "" };
+      return row;
+    }).map((row) => {
+      const of = /\/V-(\d+)-/.exec(row["Image Src"] ?? "")?.[1];
+      return of && of !== id ? { ...row, "Image Src": "" } : row;
+    });
     const plain = !attrs.get(id)?.length && !accessories.get(id)?.some((r) => r.iFlag === "1");
     const converted = plain
       ? simpleProduct(id, rows, data.mode)

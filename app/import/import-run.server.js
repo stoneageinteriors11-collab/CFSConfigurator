@@ -134,7 +134,7 @@ async function optionsPlan(graphql, plan, productId) {
  * product does not stop the others. plans: { cfsProductId, productId, title, current, product,
  * restoreOfBackupId? }. The run ends done.
  */
-export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = HEARTBEAT_MS }) {
+export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = HEARTBEAT_MS, concurrency = 1 }) {
   const { planned } = run.results;
   const done = [];
   const record = (data) =>
@@ -155,10 +155,18 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
     }
   };
 
-  const writeOne = async (planned) => {
+  // One picture copy at a time, so two products sharing a picture do not both create it.
+  let copying = Promise.resolve();
+  const copyOneAtATime = (urls) => {
+    const next = copying.then(() => copyPictures(graphql, urls, { sleep, tick }));
+    copying = next.catch(() => {});
+    return next;
+  };
+
+  const writeOne = async (planned, finish) => {
     let plan = planned;
     if (plan.publishOnly) {
-      done.push({ cfsProductId: plan.cfsProductId, productId: plan.productId, title: plan.title, resourceId: plan.resourceId, status: "imported", ready: true, message: "", backupId: null });
+      finish({ cfsProductId: plan.cfsProductId, productId: plan.productId, title: plan.title, resourceId: plan.resourceId, status: "imported", ready: true, message: "", backupId: null });
       await record({});
       return;
     }
@@ -166,9 +174,9 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
       const entry = { cfsProductId: plan.cfsProductId, productId: null, title: plan.title, backupId: null };
       try {
         const resourceId = await createCollection(graphql, plan.collection, { sleep });
-        done.push({ ...entry, resourceId, status: "imported", ready: true, message: plan.publish ? "Collection created" : "Collection created, not published" });
+        finish({ ...entry, resourceId, status: "imported", ready: true, message: plan.publish ? "Collection created" : "Collection created, not published" });
       } catch (error) {
-        done.push({ ...entry, status: "failed", ready: false, message: `Check this collection: ${error.message}` });
+        finish({ ...entry, status: "failed", ready: false, message: `Check this collection: ${error.message}` });
       }
       await record({});
       return;
@@ -190,9 +198,9 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
           await updateProduct(graphql, plan.productId, diff, { sleep });
           count = diff.changes.length;
         }
-        done.push({ ...entry, status: "imported", ready: true, message: `Updated: ${count} change${count === 1 ? "" : "s"}` });
+        finish({ ...entry, status: "imported", ready: true, message: `Updated: ${count} change${count === 1 ? "" : "s"}` });
       } catch (error) {
-        done.push({ ...entry, status: "failed", ready: false, message: `Check this product: ${error.message}` });
+        finish({ ...entry, status: "failed", ready: false, message: `Check this product: ${error.message}` });
       }
       await record({});
       return;
@@ -207,12 +215,12 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
         const message = productId
           ? `Created as a draft, but its options were not added (${error.message}). Upload the file again.`
           : `Not created: ${error.message}`;
-        done.push({ ...entry, productId, status: "failed", ready: false, message });
+        finish({ ...entry, productId, status: "failed", ready: false, message });
         await record({});
         return;
       }
       if (!plan.options) {
-        done.push({ ...entry, productId, status: "imported", ready: true, message: "Created as a draft" });
+        finish({ ...entry, productId, status: "imported", ready: true, message: "Created as a draft" });
         await record({});
         return;
       }
@@ -232,13 +240,13 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
       live = null;
     }
     if (!live) {
-      done.push({ ...entry, status: "failed", ready: false, message: CANNOT_READ, backupId: null });
+      finish({ ...entry, status: "failed", ready: false, message: CANNOT_READ, backupId: null });
       await record({});
       return;
     }
     if (!unchangedSince(plan.current, live)) {
       const again = run.kind === "restore" ? "try the restore again" : "preview the sheet again";
-      done.push({
+      finish({
         ...entry,
         status: "failed",
         ready: false,
@@ -267,7 +275,7 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
         },
       });
     } catch {
-      done.push({ ...entry, status: "failed", ready: false, message: BACKUP_FAILED, backupId: null });
+      finish({ ...entry, status: "failed", ready: false, message: BACKUP_FAILED, backupId: null });
       await record({});
       return;
     }
@@ -276,7 +284,7 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
     let pictureProblem = null;
     const outside = run.kind === "restore" ? [] : outsidePictures(plan.product);
     if (outside.length) {
-      const { copies, problem } = await copyPictures(graphql, outside, { sleep, tick });
+      const { copies, problem } = await copyOneAtATime(outside);
       plan = { ...plan, product: withCopies(plan.product, copies) };
       pictureProblem = problem;
     }
@@ -299,7 +307,7 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
     if (result.ok) {
       const pictureProblems = await addVariantPictures(graphql, plan.productId, plan.pictures, { sleep });
       result.problems = [...result.problems, ...pictureProblems];
-      done.push({
+      finish({
         ...entry,
         status: run.kind === "restore" ? "restored" : "imported",
         ready: result.ready,
@@ -326,7 +334,7 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
           // A harmless extra backup.
         }
       }
-      done.push({
+      finish({
         ...entry,
         status: "failed",
         ready: false,
@@ -337,12 +345,15 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
     await record({});
   };
 
-  for (const plan of plans) {
-    await writeOne(plan);
+  const runOne = async (plan) => {
+    let entry;
+    await writeOne(plan, (result) => {
+      entry = result;
+      done.push(result);
+    });
     // Made visible only once everything else worked and the product can be sold.
-    const entry = done.at(-1);
     const id = entry?.resourceId ?? entry?.productId;
-    if (!plan.publish || !id || !["imported", "restored"].includes(entry.status)) continue;
+    if (!plan.publish || !id || !["imported", "restored"].includes(entry.status)) return;
     if (!entry.ready) entry.message += " Not made active or published: it is not ready to sell.";
     else {
       try {
@@ -355,7 +366,16 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
       }
     }
     await record({});
-  }
+  };
+
+  // Collections first, one by one, so products can join them; then products, several at once.
+  const isCollection = (plan) => plan.collection || plan.collectionUpdate;
+  for (const plan of plans.filter(isCollection)) await runOne(plan);
+  const waiting = plans.filter((plan) => !isCollection(plan));
+  const worker = async () => {
+    for (let plan = waiting.shift(); plan; plan = waiting.shift()) await runOne(plan);
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, waiting.length) }, worker));
   // Only a run that is still running may finish: one already taken over as stopped stays stopped.
   await db.importRun.updateMany({
     where: { id: run.id, status: "running" },

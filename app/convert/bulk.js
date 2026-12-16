@@ -1,11 +1,11 @@
-// Uploads a long list of products a batch at a time: convert, then preview and import each file,
-// exactly as staff would by hand. Runs in the browser. Running it again is safe, because what is
+// Uploads a long list of products a batch at a time: convert, then import each file, with the
+// same checks as when staff do it by hand. Runs in the browser. Running it again is safe, because what is
 // already in the shop and unchanged is skipped.
 
 export const BULK_BATCH = 20;
 const TRIES = 4;
-const PAUSE_MS = 10000;
-const POLL_MS = 3000;
+const PAUSE_MS = 5000;
+const POLL_MS = 2000;
 
 const TAB_OF = { 1: "collections", 2: "products", 3: "options" };
 const NOTHING = "Nothing to import";
@@ -23,28 +23,19 @@ class Refused extends Error {
   }
 }
 
-/** Previews until the file is ready: Shopify's search can trail behind what was just created. */
-async function ready(api, file, tab, wait) {
-  for (let attempt = 1; ; attempt += 1) {
-    const preview = await api.preview(file, tab);
-    if (preview.importable) return preview;
-    if (attempt >= TRIES) throw new Refused(preview.errors);
-    await wait(PAUSE_MS);
-  }
-}
-
 /** Imports one file and waits for it. Returns the run's results, empty when nothing changed. */
 async function importFile(api, file, tab, publish, wait) {
-  await ready(api, file, tab, wait);
   let started;
-  for (;;) {
+  for (let attempt = 1; ; ) {
     started = await api.start(file, tab, publish);
-    if (!started.errors?.some((e) => e.startsWith(BUSY))) break;
-    await wait(PAUSE_MS);
-  }
-  if (!started.runId) {
+    if (started.runId) break;
     if (started.errors.some((e) => e.startsWith(NOTHING))) return [];
-    throw new Error(messages(started.errors));
+    // Another import finishing, or Shopify's search trailing behind what was just created.
+    if (!started.errors.some((e) => e.startsWith(BUSY))) {
+      if (attempt >= TRIES) throw new Refused(started.problems ?? started.errors);
+      attempt += 1;
+    }
+    await wait(PAUSE_MS);
   }
   for (;;) {
     await wait(POLL_MS);
@@ -103,7 +94,7 @@ async function uploadBatch(api, ids, { publish, done, wait }) {
 }
 
 /**
- * api: { convert(ids, skipCollections), preview(file, tab), start(file, tab, publish), run(id) }.
+ * api: { convert(ids, skipCollections), start(file, tab, publish), run(id) }.
  * onProgress gets { done, total, uploaded, problems } after each batch. stopped() ends the run
  * before the next batch.
  */
