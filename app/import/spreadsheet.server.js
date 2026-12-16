@@ -65,6 +65,7 @@ export const VARIANT_COLUMNS = [
   "Made to order",
   "Picture link",
 ];
+export const STOCK_COLUMNS = ["SKU", "Product", "Size", "Stock"];
 export const COLLECTION_COLUMNS = ["Name", "Tag", "Description", "Picture link", "SEO title", "SEO description"];
 
 // Columns an older sheet may lack (per sheet: "Display order" is required on Groups).
@@ -73,6 +74,7 @@ const OPTIONAL_COLUMNS = {
   Products: new Set(PRODUCT_COLUMNS.slice(2)),
   Variants: new Set(VARIANT_COLUMNS.slice(4)),
   Collections: new Set(COLLECTION_COLUMNS.slice(1)),
+  Stock: new Set(["Product", "Size"]),
   Choices: new Set([
     "Display order",
     "Inside colour",
@@ -90,9 +92,10 @@ const SHEETS = {
   Products: PRODUCT_COLUMNS,
   Variants: VARIANT_COLUMNS,
   Collections: COLLECTION_COLUMNS,
+  Stock: STOCK_COLUMNS,
 };
 
-const emptySheets = () => ({ groups: [], choices: [], sizes: [], products: [], variants: [], collections: [] });
+const emptySheets = () => ({ groups: [], choices: [], sizes: [], products: [], variants: [], collections: [], stock: [] });
 
 const normalise = (text) =>
   String(text).trim().replace(/\s+/g, " ").toLowerCase();
@@ -272,7 +275,7 @@ export async function readWorkbook(bytes) {
 
   const result = { ...emptySheets(), errors };
   // A file that creates products or collections needs no option sheets.
-  const creating = found.Products || found.Collections;
+  const creating = found.Products || found.Collections || found.Stock;
   for (const [name, columns] of Object.entries(SHEETS)) {
     if (!found[name]) {
       if (!["Groups", "Choices"].includes(name) || (creating && !found.Groups && !found.Choices)) continue;
@@ -368,6 +371,7 @@ export async function writeWorkbook(groups, choices, sizes, catalog = {}) {
     ...(catalog.products?.length ? [["Products", PRODUCT_COLUMNS, catalog.products]] : []),
     ...(catalog.variants?.length ? [["Variants", VARIANT_COLUMNS, catalog.variants]] : []),
     ...(catalog.collections?.length ? [["Collections", COLLECTION_COLUMNS, catalog.collections]] : []),
+    ...(catalog.stock?.length ? [["Stock", STOCK_COLUMNS, catalog.stock]] : []),
   ]) {
     const sheet = book.addWorksheet(name, {
       views: [{ state: "frozen", ySplit: 1 }],

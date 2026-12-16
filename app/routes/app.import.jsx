@@ -9,6 +9,8 @@ import { staffFrom } from "../import/staff.server.js";
 import { listVendors } from "../import/details.server.js";
 import { MAX_FILE_BYTES, previewImport } from "../import/preview.server.js";
 import { writesAllowed } from "../import/import-run.server.js";
+import { StockPanel } from "../import/stock-panel.jsx";
+import { listLocations } from "../import/stock.server.js";
 import { ConvertPanel } from "../convert/convert-panel.jsx";
 import { RunProgress } from "../import/run-progress.jsx";
 import { startImport } from "../import/start-import.server.js";
@@ -18,8 +20,12 @@ import { money } from "../orders/format.js";
 
 export const loader = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
-  const [channels, vendors] = await Promise.all([listChannels(admin.graphql), listVendors(admin.graphql)]);
-  return { canWrite: writesAllowed(session.shop), channels, vendors };
+  const [channels, vendors, locations] = await Promise.all([
+    listChannels(admin.graphql),
+    listVendors(admin.graphql),
+    listLocations(admin.graphql),
+  ]);
+  return { canWrite: writesAllowed(session.shop), channels, vendors, locations };
 };
 
 const refused = (message) => ({
@@ -672,14 +678,14 @@ function ImportPanel({ tab, canWrite, channels, vendors }) {
 }
 
 export default function ImportPage() {
-  const { canWrite, channels, vendors } = useLoaderData();
+  const { canWrite, channels, vendors, locations } = useLoaderData();
   const [tabId, setTab] = useState("products");
   const tab = TABS.find((t) => t.id === tabId);
   return (
     <s-page heading="Import and export">
       <s-section>
         <s-stack direction="inline" gap="small-200">
-          {[...TABS, { id: "convert", label: "Convert from CFS" }].map((t) => (
+          {[...TABS, { id: "stock", label: "Stock" }, { id: "convert", label: "Convert from CFS" }].map((t) => (
             <s-button key={t.id} variant={t.id === tabId ? "primary" : "secondary"} onClick={() => setTab(t.id)}>
               {t.label}
             </s-button>
@@ -687,7 +693,9 @@ export default function ImportPage() {
         </s-stack>
       </s-section>
       {/* A new panel per tab, so one tab's file and preview never show under another. */}
-      {tab ? <ImportPanel key={tab.id} tab={tab} canWrite={canWrite} channels={channels} vendors={vendors} /> : <ConvertPanel canWrite={canWrite} channels={channels} />}
+      {tab && <ImportPanel key={tab.id} tab={tab} canWrite={canWrite} channels={channels} vendors={vendors} />}
+      {tabId === "stock" && <StockPanel canWrite={canWrite} locations={locations} vendors={vendors} />}
+      {tabId === "convert" && <ConvertPanel canWrite={canWrite} channels={channels} />}
     </s-page>
   );
 }
