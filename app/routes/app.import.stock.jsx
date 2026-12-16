@@ -15,8 +15,7 @@ export const loader = async ({ request }) => {
   const value = (name) => (params.get(name) ?? "").trim();
   const location = value("location");
   if (!location) return refuse("Choose a location first");
-  const rows = await stockRows(admin.graphql, { brand: value("brand"), collection: value("collection"), location });
-  if (!rows) return refuse(`There is no collection called "${value("collection")}"`);
+  const rows = await stockRows(admin.graphql, { brand: value("brand"), location });
   if (!rows.length) return refuse("No variants with a SKU match");
   const part = Math.max(1, Number.parseInt(value("part"), 10) || 1);
   const parts = Math.ceil(rows.length / MAX_STOCK_ROWS);

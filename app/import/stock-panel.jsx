@@ -38,7 +38,6 @@ function List({ tone, heading, items }) {
 export function StockPanel({ canWrite, locations, vendors }) {
   const [location, setLocation] = useState(locations?.[0]?.id ?? "");
   const [brand, setBrand] = useState("");
-  const [collection, setCollection] = useState("");
   const [part, setPart] = useState("1");
   const download = useDownload();
   const fileInput = useRef(null);
@@ -119,10 +118,6 @@ export function StockPanel({ canWrite, locations, vendors }) {
         <s-stack direction="block" gap="base">
           <Picker label="Brand" value={brand} blank="All brands" options={vendors.map((v) => [v, v])} onChange={setBrand} />
           <label style={LABEL}>
-            <span>Collection (optional)</span>
-            <input style={FIELD} value={collection} onChange={(e) => setCollection(e.target.value)} />
-          </label>
-          <label style={LABEL}>
             <span>Part (2,000 sizes to a file)</span>
             <input style={FIELD} type="number" min="1" value={part} onChange={(e) => setPart(e.target.value)} />
           </label>
@@ -130,7 +125,7 @@ export function StockPanel({ canWrite, locations, vendors }) {
             <s-button
               loading={download.busy || undefined}
               onClick={() =>
-                download.start(`/app/import/stock?${new URLSearchParams({ location, brand, collection, part })}`)
+                download.start(`/app/import/stock?${new URLSearchParams({ location, brand, part })}`)
               }
             >
               Download stock

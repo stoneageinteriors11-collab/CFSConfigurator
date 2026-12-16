@@ -1,7 +1,6 @@
 // Stock quantities: the Stock sheet's rows are matched to variants by SKU, compared, and set at one
 // location. Needs the read_locations and write_inventory scopes.
 import { randomUUID } from "node:crypto";
-import { listCollections } from "./details.server.js";
 import { callShopify } from "./shopify-writes.server.js";
 import { readWorkbook } from "./spreadsheet.server.js";
 
@@ -177,15 +176,9 @@ const EXPORT = `#graphql
     }
   }`;
 
-/** Stock sheet rows for every variant with a SKU, of one brand or all, or of one collection. */
-export async function stockRows(graphql, { brand, collection, location }) {
-  let query = brand ? `vendor:"${brand.replace(/["\\]/g, "\\$&")}"` : "";
-  if (collection) {
-    const wanted = collection.toLowerCase();
-    const found = (await listCollections(graphql)).find((c) => c.title.toLowerCase() === wanted);
-    if (!found) return null;
-    query = [query, `collection:${found.id.split("/").pop()}`].filter(Boolean).join(" AND ");
-  }
+/** Stock sheet rows for every variant with a SKU, of one brand or all. */
+export async function stockRows(graphql, { brand, location }) {
+  const query = brand ? `vendor:"${brand.replace(/["\\]/g, "\\$&")}"` : "";
   const rows = [];
   let after = null;
   do {
