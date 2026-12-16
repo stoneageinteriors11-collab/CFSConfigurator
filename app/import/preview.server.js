@@ -12,6 +12,7 @@ import { findProducts } from "./find-products.server.js";
 import { costWarnings } from "./cost-checks.js";
 import { checkSharedOptions, warmSharedOptions } from "./shared-options.server.js";
 import { sameProduct } from "./same-product.js";
+import { findCopies, outsidePictures, withCopies } from "./files.server.js";
 import { MAX_SIZE_ROWS, pictureChecker, planSizePictures, sizeRows } from "./size-pictures.server.js";
 import { readWorkbook } from "./spreadsheet.server.js";
 
@@ -149,6 +150,7 @@ export async function prepareImport(graphql, bytes, { inspect, only } = {}) {
   // Every photo and collection picture link must load before anything is created.
   const links = [
     ...[...creating].flatMap((id) => catalog.products.get(id).photos.filter((u) => u.startsWith("https://")).map((url) => ({ url, sheet: "Products", row: catalog.products.get(id).row, product: id }))),
+    ...[...creating].flatMap((id) => catalog.products.get(id).variants.filter((v) => v.picture?.startsWith("https://")).map((v) => ({ url: v.picture, sheet: "Variants", row: v.row, product: id }))),
     ...[...collections.collections.values()]
       .filter((c) => !c.exists && c.definition.picture)
       .map((c) => ({ url: c.definition.picture, sheet: "Collections", row: c.definition.row })),
@@ -251,6 +253,12 @@ export async function prepareImport(graphql, bytes, { inspect, only } = {}) {
       .filter((o) => !keptIds.has(o.cfsId))
       .map((o) => o.label);
   }
+  // Pictures already copied into Shopify are used as they are there; any still outside is copied
+  // on import, so its product counts as changed.
+  const outside = [...new Set([...builtOf.values()].flatMap((b) => (b.product ? outsidePictures(b.product) : [])))];
+  const copies = outside.length ? await findCopies(graphql, outside) : null;
+  if (copies)
+    for (const built of builtOf.values()) if (built.product) built.product = withCopies(built.product, copies);
   // Shared-option checks come after every product is built, so their searches run together.
   await warmSharedOptions(
     graphql,
@@ -287,7 +295,9 @@ export async function prepareImport(graphql, bytes, { inspect, only } = {}) {
     entry.problems = errors.filter((e) => e.product === entry.cfsProductId);
     const built = builtOf.get(entry.cfsProductId);
     if (!built || entry.problems.length || !entry.check?.ready) continue;
-    const sameOptions = !built.pictures.length && (!built.product || sameProduct(built.current, built.product));
+    const sameOptions =
+      !built.pictures.length &&
+      (!built.product || (sameProduct(built.current, built.product) && !(copies && outsidePictures(built.product).length)));
     entry.unchanged = !entry.isNew && !entry.changes.length && sameOptions;
     if (entry.changes.length) {
       plans.push({

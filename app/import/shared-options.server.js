@@ -1,6 +1,8 @@
 // Checks a sheet's options against the options already live on other products, so one option
 // code cannot drift apart between products. Read only.
 
+import { imageKey } from "./files.server.js";
+
 export const LIVE_OPTIONS_QUERY = `#graphql
   query CfsSharedOptions($query: String!, $after: String) {
     metaobjects(type: "cfs_import_option", first: 250, query: $query, after: $after) {
@@ -150,7 +152,7 @@ export async function checkSharedOptions(
         const differing = live.filter(
           (e) =>
             e.label !== option.label ||
-            !sameText(e.imageUrl, option.imageUrl) ||
+            imageKey(e.imageUrl) !== imageKey(option.imageUrl) ||
             !sameText(e.details, details),
         );
         if (differing.length) {
@@ -158,7 +160,7 @@ export async function checkSharedOptions(
             ["name", differing.some((e) => e.label !== option.label)],
             [
               "image",
-              differing.some((e) => !sameText(e.imageUrl, option.imageUrl)),
+              differing.some((e) => imageKey(e.imageUrl) !== imageKey(option.imageUrl)),
             ],
             ["details", differing.some((e) => !sameText(e.details, details))],
           ]

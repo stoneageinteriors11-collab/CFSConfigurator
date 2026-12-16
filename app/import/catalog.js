@@ -89,6 +89,7 @@ export function checkCatalog({ products = [], variants = [], collections = [] })
       cost: values["Cost price"],
       barcode: values.Barcode,
       weight: values["Weight (kg)"],
+      picture: values["Picture link"] ?? "",
       // null: the cell is blank, so an existing size keeps its setting.
       madeToOrder: answer ? madeToOrder : null,
       row,
@@ -139,12 +140,15 @@ export function newProductProblems(product) {
   for (const v of product.variants) {
     if (!given(v.name)) fail("Variants", v.row, '"Name" is empty');
     if (!given(v.price)) fail("Variants", v.row, '"Price" is empty');
+    if (given(v.picture ?? "") && !isHttps(v.picture)) fail("Variants", v.row, "The picture link must start with https://");
   }
   return errors;
 }
 
 /** The productSet input of a new product. collectionTags: the tags its collections take it by. */
 export function productInput(product, collectionTags = [], collectionIds = []) {
+  const picture = (url) => ({ originalSource: url, contentType: "IMAGE" });
+  const links = [...product.photos, ...product.variants.map((v) => v.picture ?? "")].filter(given);
   return {
     title: product.title,
     descriptionHtml: toHtml(given(product.description)),
@@ -161,6 +165,7 @@ export function productInput(product, collectionTags = [], collectionIds = []) {
       price: money(v.price),
       compareAtPrice: money(given(v.compareAt)),
       barcodes: given(v.barcode) ? [{ value: v.barcode }] : undefined,
+      file: given(v.picture ?? "") ? picture(v.picture) : undefined,
       inventoryPolicy: v.madeToOrder === false ? "DENY" : "CONTINUE",
       inventoryItem: {
         tracked: true,
@@ -168,7 +173,7 @@ export function productInput(product, collectionTags = [], collectionIds = []) {
         measurement: given(v.weight) ? { weight: { unit: "KILOGRAMS", value: Number(v.weight) } } : undefined,
       },
     })),
-    files: product.photos.filter(given).map((url) => ({ originalSource: url, contentType: "IMAGE" })),
+    files: [...new Set(links)].map(picture),
   };
 }
 

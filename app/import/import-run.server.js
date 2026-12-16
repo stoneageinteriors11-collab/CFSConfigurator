@@ -6,6 +6,7 @@ import { createCollection, createProduct } from "./catalog.server.js";
 import { loadProductDetail, updateCollection, updateProduct } from "./details.server.js";
 import { productDiff } from "./update.js";
 import { publish } from "./publish.server.js";
+import { copyPictures, outsidePictures, withCopies } from "./files.server.js";
 import { loadConfigurableProduct } from "../pricing/load-product.server.js";
 import { checkSharedOptions, warmSharedOptions } from "./shared-options.server.js";
 import { addVariantPictures } from "./size-pictures.server.js";
@@ -271,6 +272,15 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
       return;
     }
 
+    // A restore puts back exactly what was saved, so only an import copies pictures.
+    let pictureProblem = null;
+    const outside = run.kind === "restore" ? [] : outsidePictures(plan.product);
+    if (outside.length) {
+      const { copies, problem } = await copyPictures(graphql, outside, { sleep, tick });
+      plan = { ...plan, product: withCopies(plan.product, copies) };
+      pictureProblem = problem;
+    }
+
     let result;
     try {
       result = await writeProduct({
@@ -293,7 +303,7 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
         ...entry,
         status: run.kind === "restore" ? "restored" : "imported",
         ready: result.ready,
-        message: messageFor(run.kind, result),
+        message: [messageFor(run.kind, result), pictureProblem].filter(Boolean).join(". "),
         backupId: backup.id,
       });
       if (plan.restoreOfBackupId) {

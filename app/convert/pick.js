@@ -20,12 +20,29 @@ export const FILES = [
     key: "shopify",
     label: "Shopify product export (titles, text, photos)",
     columns: ["Handle", "Variant SKU"],
-    keep: ["Title", "Body (HTML)", "Vendor", "Type", "Tags", "Image Src", "Image Position", "SEO Title", "SEO Description", "Mapped Range Name"],
+    keep: ["Title", "Body (HTML)", "Vendor", "Type", "Tags", "Image Src", "Image Position", "SEO Title", "SEO Description", "Mapped Range Name",
+      "Option1 Name", "Option1 Value", "Option2 Value", "Option3 Value", "Variant Price", "Variant Compare At Price", "Variant Image"],
   },
   { key: "ranges", label: "Ranges export (optional, for collections)", columns: ["vTitle", "vImage"], keep: ["iBrandId", "eStatus", "tDescription"], optional: true },
 ];
 
 const skuId = (sku) => /^(?:CFS|UD|CFS-TYPE)-(\d+)(?:-\d+)?$/.exec(sku ?? "")?.[1];
+
+/** The picked rows of one group of products, for converting a long list a part at a time. */
+export function rowsFor(data, ids) {
+  const chosen = new Set(ids);
+  const handles = new Set(data.shopify.filter((r) => chosen.has(skuId(r["Variant SKU"]))).map((r) => r.Handle));
+  const byKey = (key) => data[key].filter((r) => chosen.has(r[FILES.find((f) => f.key === key).id]));
+  return {
+    ...data,
+    ids,
+    products: byKey("products"),
+    attrs: byKey("attrs"),
+    accessories: byKey("accessories"),
+    prices: byKey("prices"),
+    shopify: data.shopify.filter((r) => handles.has(r.Handle)),
+  };
+}
 
 /**
  * add(row) for every row of a file; rows holds what is kept. ids: the chosen product IDs.

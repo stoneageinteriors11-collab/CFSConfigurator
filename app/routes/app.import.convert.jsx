@@ -2,7 +2,7 @@
 import { authenticate } from "../shopify.server";
 import { buildFiles, MAX_IDS } from "../convert/build.js";
 import { FILES } from "../convert/pick.js";
-import { downloadPicture } from "../import/picture-check.server.js";
+import { downloadPicture, isDrawing } from "../import/picture-check.server.js";
 
 const refuse = (message) => Response.json({ errors: [message] }, { status: 400 });
 
@@ -15,6 +15,7 @@ export const action = async ({ request }) => {
     return refuse("The files were not read correctly; try again");
   const result = await buildFiles(data, {
     works: (url) => downloadPicture(url).then(() => true, () => false),
+    isDrawing: async (url) => isDrawing(await downloadPicture(url)),
   });
   return Response.json({
     ...result,

@@ -116,8 +116,8 @@ async function optionRows(id, converted, folders, works) {
     if (sizeUrls[i]) sizes.push({ "CFS product ID": id, "Size ID": v.id, "Image URL": sizeUrls[i], "Show in gallery": show });
     else missing.push(v.name);
   });
-  // Pictures only go on a product that has options to hold them.
-  return { groups, choices, sizes: groups.length ? sizes : [], missing };
+  // Size cards belong to options; without any, the pictures go on the variants themselves.
+  return { groups, choices, sizes: groups.length ? sizes : [], pictures: groups.length ? [] : sizes, missing };
 }
 
 function catalogRows(id, converted, rows, range) {
@@ -151,8 +151,29 @@ function catalogRows(id, converted, rows, range) {
       Price: v.price,
       "Compare at price": v.compareAt,
       "Made to order": "Yes",
+      "Picture link": v.picture ?? "",
     })),
   };
+}
+
+/** A product with no options in CFS: its variants and prices are the ones in the Shopify export. */
+function simpleProduct(id, rows, mode) {
+  const own = rows.filter((r) => new RegExp(`^UD-${id}(-\\d+)?$`).test(r["Variant SKU"]));
+  const variants = own.map((r, i) => {
+    const name = [r["Option1 Value"], r["Option2 Value"], r["Option3 Value"]].filter(Boolean).join(" / ") || "Default Title";
+    const price = r["Variant Price"];
+    const full = Number(r["Variant Compare At Price"]) > Number(price) ? r["Variant Compare At Price"] : "";
+    return {
+      id: r["Variant SKU"].split("-")[2] ?? String(i + 1),
+      label: name,
+      price: mode === "regular" ? full || price : price,
+      compareAt: mode === "regular" ? "" : full,
+      picture: r["Variant Image"] ?? "",
+    };
+  });
+  const problems = [];
+  if (variants.some((v) => !(Number(v.price) > 0))) problems.push("a variant has no price");
+  return { optionName: rows[0]["Option1 Name"] || "Title", variants, groups: [], choices: [], problems, warnings: [] };
 }
 
 /** Problems the app itself would report when the files are uploaded. */
@@ -200,7 +221,7 @@ async function collectionRows(names, ranges, works) {
  * works(url) resolves true when a picture link loads.
  * Returns { files: [{ name, bytes }], written, problems, warnings }.
  */
-export async function buildFiles(data, { works }) {
+export async function buildFiles(data, { works, isDrawing = async () => false }) {
   const check = limited(works, 8);
   const active = new Map(
     data.products.filter((p) => p.eStatus === "Active").map((p) => [p.iProductId, p.vProductName]),
@@ -239,18 +260,29 @@ export async function buildFiles(data, { works }) {
       fail([`its Shopify product also holds CFS product ${[...new Set(others)].join(", ")}`]);
       continue;
     }
-    const converted = convertProduct({
-      id,
-      attrs: attrs.get(id) ?? [],
-      accessories: accessories.get(id) ?? [],
-      prices: prices.get(id) ?? [],
-      mode: data.mode,
-    });
+    const plain = !attrs.get(id)?.length && !accessories.get(id)?.some((r) => r.iFlag === "1");
+    const converted = plain
+      ? simpleProduct(id, rows, data.mode)
+      : convertProduct({
+          id,
+          attrs: attrs.get(id) ?? [],
+          accessories: accessories.get(id) ?? [],
+          prices: prices.get(id) ?? [],
+          mode: data.mode,
+        });
     if (converted.problems.length) {
       fail(converted.problems);
       continue;
     }
-    const sheet = await optionRows(id, converted, foldersOf(rows), check);
+    const sheet = plain
+      ? { groups: [], choices: [], sizes: [], pictures: [], missing: [] }
+      : await optionRows(id, converted, foldersOf(rows), check);
+    // A variant's own picture is kept, unless it is a size drawing.
+    const ownPictures = new Map(sheet.pictures.map((p) => [p["Size ID"], p["Image URL"]]));
+    for (const variant of converted.variants) {
+      const url = link(variant.picture || ownPictures.get(variant.id) || "");
+      variant.picture = !url || !(await check(url)) || (await isDrawing(url).catch(() => true)) ? "" : url;
+    }
     const mapped = rows[0]["Mapped Range Name"]?.trim() ?? "";
     const range = rangeNames.has(mapped) ? mapped : "";
     const catalog = catalogRows(id, converted, rows, range);

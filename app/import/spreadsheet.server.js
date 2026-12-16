@@ -63,6 +63,7 @@ export const VARIANT_COLUMNS = [
   "Barcode",
   "Weight (kg)",
   "Made to order",
+  "Picture link",
 ];
 export const COLLECTION_COLUMNS = ["Name", "Tag", "Description", "Picture link", "SEO title", "SEO description"];
 

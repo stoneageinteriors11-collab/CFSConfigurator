@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "app/import/preview.server.js": {
-    "mtime": 1797416609.795616,
-    "seen": 1797416680.5612316,
-    "ast_hash": "9b6f48aea29d3cfda8b2e76ed488640a",
+    "mtime": 1797417005.7067387,
+    "seen": 1797417251.9310699,
+    "ast_hash": "b4ab0ddeb3740045ccb45f65e7a2d850",
     "semantic_hash": ""
   },
   "test/import/preview.test.js": {
@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "app/routes/app.import.jsx": {
-    "mtime": 1797416609.7946136,
-    "seen": 1797416680.5612316,
-    "ast_hash": "4bf0af05140620e5592d79a67ca02d55",
+    "mtime": 1797416960.5054417,
+    "seen": 1797417251.9310699,
+    "ast_hash": "1c39ffa0126c744c738c6abdfc3c5647",
     "semantic_hash": ""
   },
   "app/routes/app.import.sample.jsx": {
@@ -1002,33 +1002,15 @@
     "semantic_hash": ""
   },
   "docs/PRODUCTS-AND-OPTIONS.md": {
-    "mtime": 1797416629.2759497,
-    "seen": 1797416680.5612316,
-    "ast_hash": "dec1bbd054ddacd72d8368acbbc91cd8",
+    "mtime": 1797416960.5054417,
+    "seen": 1797417251.9310699,
+    "ast_hash": "f85bd9a05e63fdf43ee2e9b097f2a04b",
     "semantic_hash": ""
   },
   "test/converter/convert.test.js": {
-    "mtime": 1797412895.5947738,
-    "seen": 1797413231.7170799,
-    "ast_hash": "a6dfe6d57b63eac1db0b08a13ea451a5",
-    "semantic_hash": ""
-  },
-  "tools/cfs-converter/convert.js": {
-    "mtime": 1797412895.6369026,
-    "seen": 1797413231.7170799,
-    "ast_hash": "dfc82404a799c1c59bfdbb7a6aec8dd4",
-    "semantic_hash": ""
-  },
-  "tools/cfs-converter/csv.js": {
-    "mtime": 1797413085.7319033,
-    "seen": 1797413231.7170799,
-    "ast_hash": "c5105501ccea54f05a5a66d1ecaf2226",
-    "semantic_hash": ""
-  },
-  "tools/cfs-converter/run.js": {
-    "mtime": 1797413085.7329044,
-    "seen": 1797413231.7170799,
-    "ast_hash": "02bf3d23d359e484195f9990a5d32adc",
+    "mtime": 1797416887.267619,
+    "seen": 1797417251.9310699,
+    "ast_hash": "f08147f65ea62415c289ab8f88d612d0",
     "semantic_hash": ""
   },
   "docs/superpowers/specs/2026-12-16-cfs-converter-design.md": {
@@ -1068,9 +1050,9 @@
     "semantic_hash": ""
   },
   "app/import/update.js": {
-    "mtime": 1797416569.1765418,
-    "seen": 1797416680.5612316,
-    "ast_hash": "bc49e6e5445ceddd98e0e4d28fddefaa",
+    "mtime": 1797417005.6927378,
+    "seen": 1797417251.9310699,
+    "ast_hash": "9753b6857b9b7c96b8eefbb10056c4da",
     "semantic_hash": ""
   },
   "app/routes/app.import.export.jsx": {
@@ -1080,9 +1062,51 @@
     "semantic_hash": ""
   },
   "test/import/update.test.js": {
-    "mtime": 1797416569.1370876,
-    "seen": 1797416680.5612316,
-    "ast_hash": "494b4845ecf19d63a6305030187440fe",
+    "mtime": 1797417005.7077398,
+    "seen": 1797417251.9310699,
+    "ast_hash": "9805cd9d442ab5293eb1e5aeebe638e6",
+    "semantic_hash": ""
+  },
+  "app/convert/build.js": {
+    "mtime": 1797416937.2796333,
+    "seen": 1797417251.9310699,
+    "ast_hash": "d7099b4f16026e5d50bb43943be0f205",
+    "semantic_hash": ""
+  },
+  "app/convert/convert-panel.jsx": {
+    "mtime": 1797417019.506022,
+    "seen": 1797417251.9310699,
+    "ast_hash": "4eaa3d367235df347c9322bf7f79af2c",
+    "semantic_hash": ""
+  },
+  "app/convert/convert.js": {
+    "mtime": 1797412895.6369026,
+    "seen": 1797417251.9310699,
+    "ast_hash": "dfc82404a799c1c59bfdbb7a6aec8dd4",
+    "semantic_hash": ""
+  },
+  "app/convert/csv.js": {
+    "mtime": 1797417019.506526,
+    "seen": 1797417251.9310699,
+    "ast_hash": "d91bb1a65e86a0d1350532628e4d5cdf",
+    "semantic_hash": ""
+  },
+  "app/convert/pick.js": {
+    "mtime": 1797416912.7545702,
+    "seen": 1797417251.9310699,
+    "ast_hash": "8cd437e3963710dc09b7f3751f317c36",
+    "semantic_hash": ""
+  },
+  "app/routes/app.import.convert.jsx": {
+    "mtime": 1797416941.2375972,
+    "seen": 1797417251.9310699,
+    "ast_hash": "4ce2f26dd840837ffbbb63492d02372b",
+    "semantic_hash": ""
+  },
+  "test/converter/build.test.js": {
+    "mtime": 1797417019.506526,
+    "seen": 1797417251.9310699,
+    "ast_hash": "8d17c0a725db1a7a880c99a1cda40067",
     "semantic_hash": ""
   },
   "package-lock.json": {

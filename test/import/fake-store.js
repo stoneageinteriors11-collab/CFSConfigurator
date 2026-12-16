@@ -30,6 +30,14 @@ export function fakeStore(products, failures = {}) {
   const answer = (data) => ({ json: async () => ({ data }) });
 
   async function graphql(query, { variables }) {
+    // Files: nothing is there yet, and a copy is ready at once.
+    if (query.includes("CfsFindFiles")) return answer({ files: { nodes: [] } });
+    if (query.includes("CfsCopyPictures"))
+      return answer({ fileCreate: { files: variables.files.map((f) => ({ id: f.filename })), userErrors: [] } });
+    if (query.includes("CfsFileStatus"))
+      return answer({
+        nodes: variables.ids.map((id) => ({ id, fileStatus: "READY", image: { url: `https://cdn.shopify.com/s/files/${id}` } })),
+      });
     if (query.includes("CfsCreateEntry")) {
       calls.creates += 1;
       if (failures.refuseCreateAt === calls.creates) {

@@ -2,10 +2,12 @@
 // rows of the chosen products, and offers the upload files it makes.
 import { useState } from "react";
 import { csvParser } from "./csv.js";
-import { FILES, rowPicker } from "./pick.js";
+import { FILES, rowPicker, rowsFor } from "./pick.js";
 
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-const MAX_IDS = 100;
+const MAX_IDS = 5000;
+// What the app converts in one request.
+const PER_BATCH = 100;
 const BOX = { font: "inherit", padding: "6px 8px", borderRadius: "8px", border: "1px solid #8a8a8a" };
 const LABEL = { display: "grid", gap: "4px", fontSize: "13px" };
 
@@ -47,6 +49,11 @@ function Result({ result }) {
           <>
             <s-paragraph>Download each file and upload it on its tab, in the order of the numbers.</s-paragraph>
             <s-stack direction="inline" gap="base">
+              {result.files.length > 3 && (
+                <s-button variant="primary" onClick={() => result.files.forEach(saveWorkbook)}>
+                  Download all
+                </s-button>
+              )}
               {result.files.map((file) => (
                 <s-button key={file.name} onClick={() => saveWorkbook(file)}>
                   {file.name}
@@ -105,16 +112,26 @@ export function ConvertPanel() {
         data[file.key] = files[file.key] ? await readRows(files[file.key], picker) : [];
         if (file.key === "shopify") titles = new Set(data.shopify.map((r) => r["Mapped Range Name"].trim()));
       }
-      setStatus("Converting and checking pictures. This can take a few minutes…");
-      const response = await fetch("/app/import/convert", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      const body = await response.json().catch(() => null);
-      if (!response.ok || !body)
-        throw new Error(body?.errors?.join("; ") ?? `The app answered ${response.status}; try fewer products`);
-      setResult(body);
+      const batches = Math.ceil(ids.length / PER_BATCH);
+      const total = { files: [], written: 0, problems: [], warnings: [] };
+      for (let i = 0; i < batches; i += 1) {
+        setStatus(`Converting and checking pictures${batches > 1 ? `, batch ${i + 1} of ${batches}` : ""}. This can take a few minutes…`);
+        const response = await fetch("/app/import/convert", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(rowsFor(data, ids.slice(i * PER_BATCH, (i + 1) * PER_BATCH))),
+        });
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !body)
+          throw new Error(body?.errors?.join("; ") ?? `The app answered ${response.status}; try again`);
+        const prefix = batches > 1 ? `batch${String(i + 1).padStart(2, "0")}-` : "";
+        total.files.push(...body.files.map((file) => ({ ...file, name: prefix + file.name })));
+        total.written += body.written;
+        total.problems.push(...body.problems);
+        total.warnings.push(...body.warnings);
+        // Shown as it grows, so what is done can be downloaded if a later batch fails.
+        setResult({ ...total });
+      }
     } catch (problem) {
       setError(problem.message);
     } finally {
