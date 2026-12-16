@@ -8,6 +8,7 @@ import { backgroundRunnerFor } from "../import/background.server.js";
 import { staffFrom } from "../import/staff.server.js";
 import { MAX_FILE_BYTES, previewImport } from "../import/preview.server.js";
 import { writesAllowed } from "../import/import-run.server.js";
+import { ConvertPanel } from "../convert/convert-panel.jsx";
 import { RunProgress } from "../import/run-progress.jsx";
 import { startImport } from "../import/start-import.server.js";
 import { money } from "../orders/format.js";
@@ -771,7 +772,7 @@ export default function ImportPage() {
     <s-page heading="Import and export">
       <s-section>
         <s-stack direction="inline" gap="small-200">
-          {TABS.map((t) => (
+          {[...TABS, { id: "convert", label: "Convert from CFS" }].map((t) => (
             <s-button key={t.id} variant={t.id === tabId ? "primary" : "secondary"} onClick={() => setTab(t.id)}>
               {t.label}
             </s-button>
@@ -779,7 +780,7 @@ export default function ImportPage() {
         </s-stack>
       </s-section>
       {/* A new panel per tab, so one tab's file and preview never show under another. */}
-      <ImportPanel key={tab.id} tab={tab} canWrite={canWrite} />
+      {tab ? <ImportPanel key={tab.id} tab={tab} canWrite={canWrite} /> : <ConvertPanel />}
     </s-page>
   );
 }

@@ -54,8 +54,11 @@ export function productDiff(product, current) {
   set("descriptionHtml", changed(changes, "Description", product.description, current.descriptionHtml, toHtml));
   set("vendor", changed(changes, "Brand", product.vendor, current.vendor));
   set("productType", changed(changes, "Product type", product.productType, current.productType));
-  if (product.tags.length) {
-    const tags = product.tags.length === 1 && product.tags[0] === CLEAR ? [] : product.tags;
+  // A collection named for the product takes it by a tag, so that tag is added.
+  const joining = product.collectionTags ?? [];
+  if (product.tags.length || joining.length) {
+    const asked = !product.tags.length ? current.tags : product.tags.filter((t) => t !== CLEAR);
+    const tags = [...asked, ...joining.filter((tag) => !asked.some((t) => t.toLowerCase() === tag.toLowerCase()))];
     if (tagKey(tags) !== tagKey(current.tags)) {
       changes.push({ label: "Tags", from: short(current.tags.join("; ")), to: short(tags.join("; ")) });
       fields.tags = tags;

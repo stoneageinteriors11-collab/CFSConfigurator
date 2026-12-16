@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { convertProduct, pictureSlug } from "../../tools/cfs-converter/convert.js";
+import { convertProduct, pictureSlug } from "../../app/convert/convert.js";
 
 const row = (id, header, name, price, extra = {}) => ({
   iProAttrId: id,

@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "app/routes/app.import.jsx": {
-    "mtime": 1797414462.746391,
-    "seen": 1797414669.9285839,
-    "ast_hash": "8b308ca9ee3e62e60433ce747fc2fbdc",
+    "mtime": 1797415303.9214268,
+    "seen": 1797415369.849388,
+    "ast_hash": "c1220b5927a2cec414f18a2f5f1f41d5",
     "semantic_hash": ""
   },
   "app/routes/app.import.sample.jsx": {

@@ -154,15 +154,14 @@ files were received on 16 December 2026:
   rule; the basket and checkout price check.
 - Tried on three Rauch wardrobes in the development store: Rivera (3746), Celle (11539) and
   Zenaya (70426).
-- Built: the converter in `tools/cfs-converter/`. It writes product CSVs and option workbooks
-  from the CFS files for chosen product IDs, and lists what it cannot convert:
-  `node tools/cfs-converter/run.js <data folder> <new output folder> --ids 35210,87792`
-  (`--all` for the whole catalogue, `--prices regular` to leave out the CFS sale).
+- Built: the converter, on the Import page's "Convert from CFS" tab (`app/convert/`). From the
+  CFS files and chosen product IDs it makes the collections, products and options files, and
+  lists what it cannot convert.
 - Built: product upload on the app's Import page. `Products`, `Variants` and `Collections`
   sheets create draft products and unpublished automatic collections (by tag), then set options.
 - Built: the Import page has Products, Options and Collections tabs, each with export. Uploading
   an exported file updates text and prices (blank keeps a value, `-` clears it); photos stay.
-- Not built yet: the converter inside the app, and copying size drawings into Shopify. Until that copy is made, drawings load from the
+- Not built yet: copying size drawings into Shopify. Until that copy is made, drawings load from the
   old CFS site and would stop showing if it closed.
 
 ## Where to look in the code

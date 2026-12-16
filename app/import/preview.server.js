@@ -142,7 +142,7 @@ export async function prepareImport(graphql, bytes, { inspect, only } = {}) {
   const collections = await planCollections(
     graphql,
     catalog.collections,
-    [...creating].flatMap((id) => catalog.products.get(id).collections),
+    [...catalog.products.values()].flatMap((product) => product.collections),
   );
   errors.push(...collections.errors.map((message) => ({ sheet: null, row: null, message })));
 
@@ -203,6 +203,11 @@ export async function prepareImport(graphql, bytes, { inspect, only } = {}) {
     // A product already in the shop: what its Products and Variants rows would change.
     if (!entry.isNew && catalog.products.has(id)) {
       const detail = await loadProductDetail(graphql, current.productId);
+      const product = catalog.products.get(id);
+      const named = product.collections.map((n) => collections.collections.get(n.toLowerCase())).filter(Boolean);
+      product.collectionTags = named.filter((c) => c.tag).map((c) => c.tag);
+      for (const c of named.filter((n) => n.id))
+        errors.push({ sheet: "Products", row: product.row, product: id, message: `"${c.name}" is filled by hand; add this product to it in Shopify` });
       const diff = detail ? productDiff(catalog.products.get(id), detail) : null;
       if (!diff) errors.push({ sheet: null, row: null, product: id, message: "Shopify could not be read for this product just now; try again" });
       else {

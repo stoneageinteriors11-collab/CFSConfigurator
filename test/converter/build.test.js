@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { buildFiles } from "../../app/convert/build.js";
+import { csvParser } from "../../app/convert/csv.js";
+import { FILES, rowPicker } from "../../app/convert/pick.js";
+import { checkCatalog } from "../../app/import/catalog.js";
+import { readWorkbook } from "../../app/import/spreadsheet.server.js";
+
+test("the parser reads quoted cells split anywhere between chunks", () => {
+  const rows = [];
+  const parser = csvParser((row) => rows.push(row));
+  for (const chunk of ['\uFEFFa,b\r\n1,"x ', '""y""', '\nz"\r\n2,', ""]) parser.write(chunk);
+  parser.end();
+  assert.deepEqual(rows, [{ a: "1", b: 'x "y"\nz' }, { a: "2", b: "" }]);
+});
+
+test("only the rows of the chosen products are kept, image rows included", () => {
+  const picked = rowPicker("shopify", { ids: new Set(["7"]) });
+  for (const row of [
+    { Handle: "a", "Variant SKU": "UD-7-1" },
+    { Handle: "a", "Variant SKU": "", "Image Src": "u" },
+    { Handle: "b", "Variant SKU": "UD-8-1" },
+  ])
+    picked.add(row);
+  assert.equal(picked.rows.length, 2);
+  assert.ok(FILES.some((f) => f.key === "attrs"));
+});
+
+const data = {
+  ids: ["7", "8"],
+  mode: "sale",
+  products: [{ iProductId: "7", vProductName: "Oak Chest", eStatus: "Active" }],
+  attrs: [
+    { iProductId: "7", iProAttrId: "11", headerTxt: "Select Option", vOptions: "Small", fPrice: "100", iProAttrParentId: "0", steps: "1", iDispOrder: "1", iDimensions: "" },
+    { iProductId: "7", iProAttrId: "12", headerTxt: "Select Color", vOptions: "Oak", fPrice: "0", iProAttrParentId: "11", steps: "0", iDispOrder: "1", iDimensions: "" },
+  ],
+  accessories: [],
+  prices: [{ "Product Id": "7", Price: "100", DiscPrice: "80" }],
+  shopify: [
+    { Handle: "oak", Title: "Oak Chest", "Body (HTML)": "<p>Oak.</p>", Vendor: "Rauch", Type: "Chest", Tags: "Bedroom", "Variant SKU": "UD-7-11", "Image Src": "https://cdn.test/a b.jpg", "Image Position": "1", "Mapped Range Name": "Rauch Oslo" },
+  ],
+  ranges: [{ vTitle: "Rauch Oslo", vImage: "o.jpg", iBrandId: "6", eStatus: "Active", tDescription: "<p>Browse at CFS.</p>" }],
+};
+
+test("builds the three upload files the Import tabs read", async () => {
+  const out = await buildFiles(data, { works: async () => true });
+  assert.deepEqual(out.problems, [{ id: "8", name: "", reason: "it is not an active product" }]);
+  assert.deepEqual(out.files.map((f) => f.name), ["1-collections.xlsx", "2-products.xlsx", "3-options.xlsx"]);
+  const [collections, products, options] = await Promise.all(out.files.map((f) => readWorkbook(f.bytes)));
+  const catalog = checkCatalog(products);
+  assert.deepEqual([...collections.errors, ...products.errors, ...options.errors, ...catalog.errors], []);
+  const product = catalog.products.get("7");
+  assert.deepEqual([product.title, product.collections, product.photos], ["Oak Chest", ["Rauch Oslo"], ["https://cdn.test/a%20b.jpg"]]);
+  assert.deepEqual([product.variants[0].price, product.variants[0].compareAt], ["80.00", "100.00"]);
+  assert.equal(collections.collections[0].values.Description, "", "text naming CFS is not copied");
+  assert.match(collections.collections[0].values["Picture link"], /images\/6\/3-o\.jpg$/);
+  assert.equal(options.choices[0].values.Choice, "Oak");
+});

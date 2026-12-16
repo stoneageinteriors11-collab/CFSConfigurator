@@ -87,6 +87,13 @@ test("a size that is not in the shop is a problem, not a new size", async () => 
   assert.match(productDiff(product, shopProduct()).problems.join(), /Size 9/);
 });
 
+test("a collection named for an existing product adds its tag", () => {
+  const product = { id: "7", tags: [], variants: [], collectionTags: ["Rauch Oslo"] };
+  const diff = productDiff(product, shopProduct());
+  assert.deepEqual(diff.fields, { tags: ["Bedroom", "Oak", "Rauch Oslo"] });
+  assert.deepEqual(productDiff({ ...product, collectionTags: ["oak"] }, shopProduct()).changes, []);
+});
+
 test("collection text is compared the same way", () => {
   const current = { id: "c1", title: "Rauch Oslo", descriptionHtml: "<p>Old</p>", seo: { title: null, description: null } };
   assert.deepEqual(collectionDiff({ name: "Rauch Oslo", description: "", seoTitle: "", seoDescription: "" }, current).changes, []);
