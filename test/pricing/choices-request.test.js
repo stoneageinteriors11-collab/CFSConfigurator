@@ -63,6 +63,7 @@ test("gives every choice of a 300-choice product, with what each card shows", as
       group: "Select Fabric",
       kind: "option",
       imageUrl: "https://cdn.example/fabric.jpg",
+      optionCode: "",
       dimensions: fabric.mappings.dimensions,
       insideColor: fabric.mappings.inside_color,
       assignments: fabric.mappings.assignments.length,

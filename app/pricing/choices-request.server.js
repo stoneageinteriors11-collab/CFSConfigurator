@@ -16,6 +16,7 @@ export const cardOf = (option) => ({
   group: option.groupName,
   kind: option.mappings.kind,
   imageUrl: option.imageUrl ?? null,
+  optionCode: option.optionCode ?? "",
   dimensions: option.mappings.dimensions ?? "",
   insideColor: option.mappings.inside_color ?? "",
   assignments: option.mappings.assignments,
