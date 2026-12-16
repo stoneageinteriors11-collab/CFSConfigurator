@@ -14,6 +14,7 @@ const DETAIL = `#graphql
       productType
       tags
       seo { title description }
+      code: metafield(namespace: "custom", key: "cfssku") { value }
       options { id name optionValues { id name } }
       media(first: 20) { nodes { ... on MediaImage { image { url } } } }
       variants(first: 60, after: $after) {

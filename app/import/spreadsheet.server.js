@@ -52,6 +52,7 @@ export const PRODUCT_COLUMNS = [
   "SEO title",
   "SEO description",
   "Collections",
+  "CFS SKU",
 ];
 export const VARIANT_COLUMNS = [
   "Product ID",

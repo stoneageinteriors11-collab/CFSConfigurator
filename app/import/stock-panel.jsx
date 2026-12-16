@@ -98,15 +98,16 @@ export function StockPanel({ canWrite, locations, vendors }) {
       <s-section>
         <s-stack direction="block" gap="base">
           <s-paragraph>
-            Export the sheet, type the new quantity in the Stock column and upload it. A blank cell leaves a size as it
-            is. A size at 0 stays buyable if it is made to order. Preview first: nothing changes until you press Import.
+            Upload one of the two CFS stock files (product stock by vSKU, or variant stock), or export the sheet here,
+            type the new quantity in the Stock column and upload it. A blank cell leaves a value as it is. A size at 0
+            stays buyable if it is made to order. Preview first: nothing changes until you press Import.
           </s-paragraph>
           <Picker label="Location" value={location} options={locations.map((l) => [l.id, l.name])} onChange={(v) => {
             setLocation(v);
             reset();
           }} />
           <s-stack direction="inline" gap="base">
-            <input ref={fileInput} type="file" accept=".xlsx" aria-label="Stock sheet (.xlsx)" onChange={reset} />
+            <input ref={fileInput} type="file" accept=".xlsx,.csv" aria-label="Stock file (.xlsx or .csv)" onChange={reset} />
             <s-button variant="primary" loading={busy || undefined} onClick={preview}>
               Preview
             </s-button>
@@ -154,13 +155,17 @@ export function StockPanel({ canWrite, locations, vendors }) {
               <List
                 tone="info"
                 heading="Changes"
-                items={plan.changes.map((c) => `${c.sku} · ${c.title}: ${c.from ?? "not stocked"} → ${c.to}`)}
+                items={plan.changes.map((c) =>
+                  [`${c.sku} · ${c.title}`, c.to !== null && `${c.from ?? "not stocked"} → ${c.to}`, c.details]
+                    .filter(Boolean)
+                    .join(" · "),
+                )}
               />
             )}
             {ready && canWrite && (
               <s-stack direction="inline" gap="base">
                 <s-button variant="primary" loading={busy || undefined} onClick={apply}>
-                  Import {plan.changes.length} quantities
+                  Import {plan.changes.length} changes
                 </s-button>
               </s-stack>
             )}
@@ -176,7 +181,7 @@ export function StockPanel({ canWrite, locations, vendors }) {
           ) : done.problems.length ? (
             <List tone="warning" heading={`${done.updated} updated, some were not`} items={done.problems} />
           ) : (
-            <s-banner tone="success" heading={`${done.updated} quantities updated`} />
+            <s-banner tone="success" heading={`${done.updated} sizes updated`} />
           )}
         </s-section>
       )}

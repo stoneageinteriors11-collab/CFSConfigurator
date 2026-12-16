@@ -37,10 +37,10 @@ export const action = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
   const length = Number(request.headers.get("content-length"));
   if (!Number.isInteger(length) || length <= 0 || length > MAX_FILE_BYTES + 64 * 1024)
-    return refuse("Choose an Excel (.xlsx) file of up to 5 MB");
+    return refuse("Choose an .xlsx or .csv file of up to 5 MB");
   const form = await request.formData();
   const file = form.get("file");
-  if (!file || typeof file === "string") return refuse("Choose an Excel (.xlsx) file first");
+  if (!file || typeof file === "string") return refuse("Choose a stock file first");
   // eslint-disable-next-line no-undef
   const bytes = Buffer.from(await file.arrayBuffer());
   const location = String(form.get("location") ?? "");
@@ -48,7 +48,13 @@ export const action = async ({ request }) => {
   if (form.get("intent") !== "import")
     return Response.json({
       ...plan,
-      changes: plan.changes.map(({ sku, title, from, to }) => ({ sku, title, from, to })),
+      changes: plan.changes.map(({ sku, title, from, to, details }) => ({
+        sku,
+        title,
+        from,
+        to,
+        details: details.map((d) => `${d.key.replaceAll("_", " ")}: ${d.value}`).join("; "),
+      })),
     });
   if (!writesAllowed(session.shop)) return refuse("Importing is not switched on for this store");
   if (plan.errors.length) return refuse("The file has problems; preview it again");

@@ -120,7 +120,7 @@ async function optionRows(id, converted, folders, works) {
   return { groups, choices, sizes: groups.length ? sizes : [], pictures: groups.length ? [] : sizes, missing };
 }
 
-function catalogRows(id, converted, rows, range) {
+function catalogRows(id, converted, rows, range, code) {
   const first = rows[0];
   const photos = [
     ...new Set(
@@ -143,6 +143,7 @@ function catalogRows(id, converted, rows, range) {
       "SEO title": first["SEO Title"],
       "SEO description": first["SEO Description"],
       Collections: range,
+      "CFS SKU": code,
     },
     variants: converted.variants.map((v) => ({
       "Product ID": id,
@@ -226,6 +227,7 @@ export async function buildFiles(data, { works, isDrawing = async () => false })
   const active = new Map(
     data.products.filter((p) => p.eStatus === "Active").map((p) => [p.iProductId, p.vProductName]),
   );
+  const codes = new Map(data.products.map((p) => [p.iProductId, p.vSKU ?? ""]));
   const attrs = groupBy(data.attrs, (r) => r.iProductId);
   const accessories = groupBy(data.accessories, (r) => r.iProductId);
   const prices = groupBy(data.prices, (r) => r["Product Id"]);
@@ -289,7 +291,7 @@ export async function buildFiles(data, { works, isDrawing = async () => false })
     }
     const mapped = rows[0]["Mapped Range Name"]?.trim() ?? "";
     const range = rangeNames.has(mapped) ? mapped : "";
-    const catalog = catalogRows(id, converted, rows, range);
+    const catalog = catalogRows(id, converted, rows, range, codes.get(id) ?? "");
     const found = await appProblems(id, catalog, sheet);
     if (found.length) {
       fail(found);

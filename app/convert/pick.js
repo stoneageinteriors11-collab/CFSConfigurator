@@ -2,7 +2,7 @@
 // reads the files and sends the app only these.
 
 export const FILES = [
-  { key: "products", label: "products.csv", columns: ["iProductId", "vProductName", "eStatus"], id: "iProductId" },
+  { key: "products", label: "products.csv", columns: ["iProductId", "vProductName", "eStatus"], keep: ["vSKU"], id: "iProductId" },
   {
     key: "attrs",
     label: "product_attributes.csv",

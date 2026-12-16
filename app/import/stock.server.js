@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { callShopify } from "./shopify-writes.server.js";
 import { readWorkbook } from "./spreadsheet.server.js";
+import { cfsStockRows, readCsvRows } from "./stock-file.js";
 
 export const MAX_STOCK_ROWS = 2000;
 const SKUS_AT_ONCE = 40;
@@ -11,16 +12,52 @@ const SETS_AT_ONCE = 250;
 const LOCATIONS = `#graphql
   query CfsLocations { locations(first: 50) { nodes { id name } } }`;
 
-const BY_SKU = `#graphql
-  query CfsStockBySku($query: String!, $location: ID!, $after: String) {
-    productVariants(first: 100, query: $query, after: $after) {
+const VARIANT = `#graphql
+  fragment CfsStockVariant on ProductVariant {
+    id
+    sku
+    title
+    product { title }
+    metafields(first: 10, namespace: "custom") { nodes { key value } }
+    inventoryItem { id tracked inventoryLevel(locationId: $location) { quantities(names: ["available"]) { quantity } } }
+  }`;
+
+const PRODUCT_CODES = `#graphql
+  query CfsProductCodes($after: String) {
+    products(first: 250, after: $after) {
       pageInfo { hasNextPage endCursor }
-      nodes {
-        sku
-        title
-        product { title }
-        inventoryItem { id tracked inventoryLevel(locationId: $location) { quantities(names: ["available"]) { quantity } } }
+      nodes { id code: metafield(namespace: "custom", key: "cfssku") { value } }
+    }
+  }`;
+
+const BY_PRODUCT = `#graphql
+  ${VARIANT}
+  query CfsStockByProduct($ids: [ID!]!, $location: ID!) {
+    nodes(ids: $ids) {
+      ... on Product {
+        id
+        metafields(first: 10, namespace: "custom") { nodes { key value } }
+        variants(first: 2) { nodes { ...CfsStockVariant } }
       }
+    }
+  }`;
+
+const DEFINITIONS = `#graphql
+  query CfsStockDefinitions($ownerType: MetafieldOwnerType!) {
+    metafieldDefinitions(first: 100, ownerType: $ownerType, namespace: "custom") { nodes { key type { name } } }
+  }`;
+
+const SET_DETAILS = `#graphql
+  mutation CfsSetStockDetails($metafields: [MetafieldsSetInput!]!) {
+    metafieldsSet(metafields: $metafields) { userErrors { message } }
+  }`;
+
+const BY_SKU = `#graphql
+  ${VARIANT}
+  query CfsStockBySku($query: String!, $location: ID!, $after: String) {
+    productVariants(first: 50, query: $query, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      nodes { ...CfsStockVariant }
     }
   }`;
 
@@ -86,41 +123,125 @@ async function variantsBySku(graphql, skus, location) {
   return found;
 }
 
+/** Map CFS product code -> [{ product, variant }]: the products carrying it, and their only variant. */
+async function productsByCode(graphql, codes, location) {
+  const wanted = new Set(codes);
+  const ids = new Map();
+  let after = null;
+  do {
+    const { products: page } = await callShopify(graphql, PRODUCT_CODES, { after });
+    for (const node of page.nodes) if (wanted.has(node.code?.value)) ids.set(node.id, node.code.value);
+    after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
+  } while (after);
+  const found = new Map(codes.map((code) => [code, []]));
+  const all = [...ids.keys()];
+  for (let at = 0; at < all.length; at += SKUS_AT_ONCE) {
+    const { nodes } = await callShopify(graphql, BY_PRODUCT, { ids: all.slice(at, at + SKUS_AT_ONCE), location });
+    for (const product of nodes.filter(Boolean)) found.get(ids.get(product.id)).push(product);
+  }
+  return found;
+}
+
+/** The sheet's or CSV file's rows. Returns { rows, errors } or { refused }. */
+async function readRows(bytes) {
+  // An .xlsx file is a zip; anything else is read as CSV.
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
+    const csv = readCsvRows(bytes.toString("utf8"));
+    if (csv.length > MAX_STOCK_ROWS) return { refused: `The file has more than ${MAX_STOCK_ROWS} rows; split it` };
+    return cfsStockRows(csv) ?? { refused: "This is not one of the two CFS stock files" };
+  }
+  const sheet = await readWorkbook(bytes);
+  if (sheet.errors.length) return { rows: [], errors: sheet.errors };
+  if (!sheet.stock.length) return { refused: "The file has no Stock sheet rows" };
+  if (sheet.stock.length > MAX_STOCK_ROWS) return { refused: `The file has more than ${MAX_STOCK_ROWS} rows; split it` };
+  const { rows, errors } = checkStockRows(sheet.stock);
+  return { rows: rows.map((r) => ({ ...r, label: r.sku, skus: [r.sku], info: {} })), errors };
+}
+
+/** The details of a row that differ from what the variant or product holds. */
+function detailChanges(owner, info) {
+  const now = new Map((owner.metafields?.nodes ?? []).map((m) => [m.key, m.value]));
+  return Object.entries(info)
+    .filter(([key, value]) => now.get(key) !== value)
+    .map(([key, value]) => ({ ownerId: owner.id, key, value }));
+}
+
 /** What the file would change. Returns { errors, changes, unchanged, unknown }. */
 export async function planStock(graphql, bytes, location) {
   const empty = { errors: [], changes: [], unchanged: 0, unknown: [] };
   const refused = (message) => ({ ...empty, errors: [{ sheet: null, row: null, message }] });
-  const sheet = await readWorkbook(bytes);
-  if (sheet.errors.length) return { ...empty, errors: sheet.errors };
-  if (!sheet.stock.length) return refused("The file has no Stock sheet rows");
-  if (sheet.stock.length > MAX_STOCK_ROWS) return refused(`The file has more than ${MAX_STOCK_ROWS} rows; split it`);
   if (!location) return refused("Choose a location first");
-  const { rows, errors } = checkStockRows(sheet.stock);
-  const plan = { ...empty, errors };
-  const found = await variantsBySku(graphql, rows.map((r) => r.sku), location);
-  for (const { row, sku, quantity } of rows) {
-    const variants = found.get(sku);
-    if (!variants.length) plan.unknown.push(sku);
-    else if (variants.length > 1)
-      plan.errors.push({ sheet: "Stock", row, message: `SKU ${sku} is on ${variants.length} variants in the shop` });
-    else {
-      const [variant] = variants;
-      const item = variant.inventoryItem;
-      // null: the variant is not stocked at this location yet.
-      const current = item.inventoryLevel?.quantities[0]?.quantity ?? null;
-      if (current === quantity && item.tracked) plan.unchanged += 1;
-      else
-        plan.changes.push({
-          sku,
-          title: `${variant.product.title}: ${variant.title}`,
-          itemId: item.id,
-          tracked: item.tracked,
-          from: current,
-          to: quantity,
-        });
+  const read = await readRows(bytes);
+  if (read.refused) return refused(read.refused);
+  const plan = { ...empty, errors: [...read.errors] };
+  const skus = read.rows.flatMap((r) => r.skus ?? []);
+  const codes = read.rows.flatMap((r) => (r.productCode ? [r.productCode] : []));
+  const bySku = skus.length ? await variantsBySku(graphql, skus, location) : new Map();
+  const byCode = codes.length ? await productsByCode(graphql, codes, location) : new Map();
+
+  for (const { row, label, skus: wanted, productCode, quantity, info } of read.rows) {
+    const fail = (message) => plan.errors.push({ sheet: "Stock", row, message });
+    let variant;
+    let owner;
+    if (productCode) {
+      const products = byCode.get(productCode);
+      if (products.length > 1) fail(`${productCode} is on ${products.length} products in the shop`);
+      else if (products[0]?.variants.nodes.length > 1)
+        fail(`${productCode} has several sizes; use the variant stock file for it`);
+      else [owner, variant] = [products[0], products[0]?.variants.nodes[0]];
+      if (products.length > 1 || products[0]?.variants.nodes.length > 1) continue;
+    } else {
+      const variants = wanted.flatMap((sku) => bySku.get(sku) ?? []);
+      if (variants.length > 1) {
+        fail(`${label} is on ${variants.length} variants in the shop`);
+        continue;
+      }
+      [variant] = variants;
+      owner = variant;
     }
+    if (!variant) {
+      plan.unknown.push(label);
+      continue;
+    }
+    const item = variant.inventoryItem;
+    // null: the variant is not stocked at this location yet.
+    const current = item.inventoryLevel?.quantities[0]?.quantity ?? null;
+    const stocking = quantity !== null && (current !== quantity || !item.tracked);
+    const details = detailChanges(owner, info);
+    if (!stocking && !details.length) plan.unchanged += 1;
+    else
+      plan.changes.push({
+        sku: label,
+        title: `${variant.product.title}: ${variant.title}`,
+        itemId: item.id,
+        tracked: item.tracked,
+        from: current,
+        to: stocking ? quantity : null,
+        details,
+        detailOwner: productCode ? "PRODUCT" : "PRODUCTVARIANT",
+      });
   }
   return plan;
+}
+
+/** Saves delivery time and the like, 25 at a time, in the type the shop's definition asks for. */
+async function writeDetails(graphql, changes, problems) {
+  for (const ownerType of ["PRODUCT", "PRODUCTVARIANT"]) {
+    const all = changes.filter((c) => c.detailOwner === ownerType).flatMap((c) => c.details ?? []);
+    if (!all.length) continue;
+    const { metafieldDefinitions } = await callShopify(graphql, DEFINITIONS, { ownerType });
+    const types = new Map(metafieldDefinitions.nodes.map((d) => [d.key, d.type.name]));
+    for (let at = 0; at < all.length; at += 25) {
+      const metafields = all
+        .slice(at, at + 25)
+        .map((m) => ({ ...m, namespace: "custom", type: types.get(m.key) ?? "single_line_text_field" }));
+      try {
+        await write(graphql, SET_DETAILS, { metafields }, "metafieldsSet");
+      } catch (error) {
+        problems.push(`Delivery and status details were not all saved: ${error.message}`);
+      }
+    }
+  }
 }
 
 async function write(graphql, mutation, variables, name) {
@@ -133,7 +254,7 @@ export async function applyStock(graphql, changes, location) {
   const problems = [];
   let updated = 0;
   const sets = [];
-  for (const change of changes) {
+  for (const change of changes.filter((c) => c.to !== null)) {
     try {
       if (!change.tracked) await write(graphql, TRACK, { id: change.itemId }, "inventoryItemUpdate");
       if (change.from === null) {
@@ -160,6 +281,10 @@ export async function applyStock(graphql, changes, location) {
       problems.push(`${chunk[0].sku} to ${chunk.at(-1).sku} were not changed: ${error.message}. Upload the file again.`);
     }
   }
+  const failed = problems.length;
+  await writeDetails(graphql, changes, problems);
+  // Products or sizes whose only change was a detail count as updated too.
+  if (problems.length === failed) updated += changes.filter((c) => c.to === null).length;
   return { updated, problems };
 }
 

@@ -59,6 +59,7 @@ export function checkCatalog({ products = [], variants = [], collections = [] })
       seoTitle: values["SEO title"],
       seoDescription: values["SEO description"],
       collections: list(values.Collections),
+      code: values["CFS SKU"] ?? "",
       variants: [],
     });
   }
@@ -145,6 +146,9 @@ export function newProductProblems(product) {
   return errors;
 }
 
+/** The CFS product code, which the product stock file names products by. */
+export const codeMetafield = (value) => ({ namespace: "custom", key: "cfssku", type: "single_line_text_field", value });
+
 /** The productSet input of a new product. collectionTags: the tags its collections take it by. */
 export function productInput(product, collectionTags = [], collectionIds = []) {
   const picture = (url) => ({ originalSource: url, contentType: "IMAGE" });
@@ -158,6 +162,7 @@ export function productInput(product, collectionTags = [], collectionIds = []) {
     status: "DRAFT",
     collections: collectionIds.length ? collectionIds : undefined,
     ...seo(product),
+    metafields: given(product.code ?? "") ? [codeMetafield(product.code)] : undefined,
     productOptions: [{ name: product.optionName, values: product.variants.map((v) => ({ name: v.name })) }],
     variants: product.variants.map((v) => ({
       optionValues: [{ optionName: product.optionName, name: v.name }],

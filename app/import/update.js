@@ -1,6 +1,6 @@
 // What an upload would change on a product or collection already in the shop, and the rows an
 // export gives. A blank cell leaves a value as it is; "-" clears it. No Shopify calls here.
-import { toHtml } from "./catalog.js";
+import { codeMetafield, toHtml } from "./catalog.js";
 
 const CLEAR = "-";
 // Excel holds 32,767 characters in a cell; a longer text is left blank, so it stays as it is.
@@ -61,6 +61,8 @@ export function productDiff(product, current) {
   set("descriptionHtml", changed(changes, "Description", product.description, current.descriptionHtml, toHtml));
   set("vendor", changed(changes, "Brand", product.vendor, current.vendor));
   set("productType", changed(changes, "Product type", product.productType, current.productType));
+  const code = changed(changes, "CFS SKU", product.code, current.code?.value);
+  if (code) fields.metafields = [codeMetafield(code)];
   // A collection named for the product takes it by a tag, so that tag is added.
   const joining = product.collectionTags ?? [];
   if (product.tags.length || joining.length) {
@@ -165,6 +167,7 @@ export function exportRows(details) {
       "SEO title": text(product.seo?.title),
       "SEO description": text(product.seo?.description),
       Collections: "",
+      "CFS SKU": product.code?.value ?? "",
     });
     for (const { v, sku } of sized) {
       if (sku.id !== id) continue;
