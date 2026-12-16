@@ -63,6 +63,7 @@ export async function planCollections(graphql, sheetCollections, names) {
     else if (!conditions.length) out.set(key, { name: found.title, exists: true, id: found.id });
     else if (definition) out.set(key, { name: found.title, exists: true });
     else errors.push(`Collection "${name}" is automatic and not by tag, so a product cannot be put in it`);
+    if (out.has(key)) out.get(key).shopId = found.id;
     if (update && out.has(key)) out.get(key).update = update;
   }
   return { collections: out, errors };
@@ -74,6 +75,7 @@ export async function createCollection(graphql, definition, { sleep } = {}) {
   const data = await callShopify(graphql, CREATE_COLLECTION, { collection: collectionInput(definition) }, { sleep });
   const { userErrors } = data.collectionCreate;
   if (userErrors.length) throw new Error(refused(userErrors));
+  return data.collectionCreate.collection?.id ?? null;
 }
 
 /** Creates the draft, in its collections. Returns the new product's ID. */

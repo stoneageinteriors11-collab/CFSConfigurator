@@ -66,7 +66,7 @@ How to run the configurator on Urban Deco's store (www.urbandeco.co.uk), startin
    | `SHOPIFY_API_KEY` | new app's Client ID |
    | `SHOPIFY_API_SECRET` | new app's Client secret |
    | `SHOPIFY_APP_URL` | `https://udconfigurator.onrender.com` |
-   | `SCOPES` | same as the toml: `read_products,write_products,read_metaobjects,write_metaobjects,read_inventory,write_draft_orders,read_orders,read_discounts,write_discounts,write_app_proxy` |
+   | `SCOPES` | same as the toml: `read_products,write_products,read_metaobjects,write_metaobjects,read_inventory,write_draft_orders,read_orders,read_discounts,write_discounts,write_app_proxy,read_publications,write_publications` |
    | `DATABASE_URL` | from step 2 |
    | `DIRECT_URL` | from step 2 |
    | `SESSION_ENCRYPTION_KEY` | a **new** random value, e.g. `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |

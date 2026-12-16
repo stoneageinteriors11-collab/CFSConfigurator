@@ -87,6 +87,28 @@ const COLLECTIONS = `#graphql
     }
   }`;
 
+const VENDORS = `#graphql
+  query CfsVendors { productVendors(first: 1000) { nodes } }`;
+
+const COUNT_PRODUCTS = `#graphql
+  query CfsCountProducts($query: String) { productsCount(query: $query, limit: null) { count } }`;
+
+const COUNT_COLLECTIONS = `#graphql
+  query CfsCountCollections { collectionsCount(limit: null) { count } }`;
+
+export async function listVendors(graphql) {
+  return (await callShopify(graphql, VENDORS, {})).productVendors.nodes;
+}
+
+export async function countProducts(graphql, brand) {
+  const query = brand ? `vendor:${quoted(brand)}` : "";
+  return (await callShopify(graphql, COUNT_PRODUCTS, { query })).productsCount.count;
+}
+
+export async function countCollections(graphql) {
+  return (await callShopify(graphql, COUNT_COLLECTIONS, {})).collectionsCount.count;
+}
+
 /** The product with all its variants, or null. */
 export async function loadProductDetail(graphql, id) {
   let after = null;

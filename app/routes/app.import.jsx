@@ -6,16 +6,20 @@ import db from "../db.server";
 import { authenticate } from "../shopify.server";
 import { backgroundRunnerFor } from "../import/background.server.js";
 import { staffFrom } from "../import/staff.server.js";
+import { listVendors } from "../import/details.server.js";
 import { MAX_FILE_BYTES, previewImport } from "../import/preview.server.js";
 import { writesAllowed } from "../import/import-run.server.js";
 import { ConvertPanel } from "../convert/convert-panel.jsx";
 import { RunProgress } from "../import/run-progress.jsx";
 import { startImport } from "../import/start-import.server.js";
+import { listChannels, publishChoice } from "../import/publish.server.js";
+import { DownloadProblems, ExportSection, PublishChoice, useDownload } from "../import/panels.jsx";
 import { money } from "../orders/format.js";
 
 export const loader = async ({ request }) => {
-  const { session } = await authenticate.admin(request);
-  return { canWrite: writesAllowed(session.shop) };
+  const { admin, session } = await authenticate.admin(request);
+  const [channels, vendors] = await Promise.all([listChannels(admin.graphql), listVendors(admin.graphql)]);
+  return { canWrite: writesAllowed(session.shop), channels, vendors };
 };
 
 const refused = (message) => ({
@@ -38,7 +42,8 @@ export const action = async ({ request }) => {
     return refused("Choose an Excel (.xlsx) file first");
   if (length > MAX_FILE_BYTES + 64 * 1024)
     return refused("The file is larger than 5 MB");
-  const file = (await request.formData()).get("file");
+  const form = await request.formData();
+  const file = form.get("file");
   if (!file || typeof file === "string" || file.size === 0)
     return refused("Choose an Excel (.xlsx) file first");
   // eslint-disable-next-line no-undef
@@ -51,6 +56,7 @@ export const action = async ({ request }) => {
     shop: session.shop,
     bytes,
     only,
+    publish: publishChoice(form),
     fileName: file.name,
     createdBy: staff.id,
     createdByName: staff.name,
@@ -59,59 +65,6 @@ export const action = async ({ request }) => {
 };
 
 const messageOf = (problem) => problem.message ?? problem;
-
-/** Fetches the sample through the app (so it is signed in) and saves it. */
-/**
- * Fetches a file through the app (so it is signed in) and saves it under the name the server gives.
- * Returns { errors } with the problems the server explained, or { note } about what was saved.
- */
-async function downloadFile(path) {
-  const response = await fetch(path);
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    return { errors: body?.errors ?? [`Download failed (${response.status}); try again`] };
-  }
-  const name = /filename="([^"]+)"/.exec(
-    response.headers.get("content-disposition") ?? "",
-  )?.[1];
-  const url = URL.createObjectURL(await response.blob());
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name ?? "cfs-options.xlsx";
-  link.click();
-  URL.revokeObjectURL(url);
-  const note = response.headers.get("x-export-note");
-  return { note: note ? decodeURIComponent(note) : null };
-}
-
-/** A button that downloads a file, showing the server's problems underneath when it refuses. */
-function useDownload() {
-  const [state, setState] = useState({ busy: false, errors: null, note: null });
-  const start = async (path) => {
-    setState({ busy: true, errors: null, note: null });
-    let result;
-    try {
-      result = await downloadFile(path);
-    } catch {
-      result = { errors: ["Download failed; check the connection and try again"] };
-    }
-    setState({ busy: false, errors: null, note: null, ...result });
-  };
-  return { ...state, start };
-}
-
-function DownloadProblems({ errors }) {
-  if (!errors) return null;
-  return (
-    <s-banner tone="critical" heading="Nothing was downloaded">
-      <s-unordered-list>
-        {errors.map((error) => (
-          <s-list-item key={error}>{error}</s-list-item>
-        ))}
-      </s-unordered-list>
-    </s-banner>
-  );
-}
 
 const place = (error) =>
   [error.sheet, error.row ? `row ${error.row}` : null]
@@ -558,71 +511,9 @@ const TABS = [
   },
 ];
 
-const FIELD = { font: "inherit", padding: "6px 8px", borderRadius: "8px", border: "1px solid #8a8a8a" };
-
-function Field({ label, value, onChange, ...input }) {
-  return (
-    <label style={{ display: "grid", gap: "4px", fontSize: "13px" }}>
-      <span>{label}</span>
-      <input style={FIELD} value={value} onChange={(e) => onChange(e.target.value)} {...input} />
-    </label>
-  );
-}
-
-function DownloadResult({ errors, note }) {
-  return (
-    <>
-      <DownloadProblems errors={errors} />
-      {note && <s-banner tone="info" heading={note} />}
-    </>
-  );
-}
-
-function ExportSection({ tab }) {
-  const download = useDownload();
-  const [fields, setFields] = useState({ ids: "", brand: "", type: "", collection: "", part: "1" });
-  const set = (name) => (value) => setFields((f) => ({ ...f, [name]: value }));
-  const path = () => {
-    if (tab === "options") return `/app/import/current?ids=${encodeURIComponent(fields.ids)}`;
-    const params = new URLSearchParams(tab === "collections" ? { kind: "collections", part: fields.part } : fields);
-    return `/app/import/export?${params}`;
-  };
-  return (
-    <s-section heading="Export">
-      <s-stack direction="block" gap="base">
-        <s-paragraph>
-          {tab === "collections"
-            ? "Get the collections as they are now, ready to edit and upload above. 100 to a file."
-            : tab === "options"
-              ? "Get products' options as they are now, ready to edit and upload above (up to 100 product IDs)."
-              : "Get products as they are now, ready to edit and upload above. Give product IDs, or filter by brand, type or collection. 100 to a file."}
-        </s-paragraph>
-        {tab !== "collections" && (
-          <Field label="Product IDs" value={fields.ids} onChange={set("ids")} placeholder="146477, 69733" />
-        )}
-        {tab === "products" && (
-          <s-stack direction="inline" gap="base">
-            <Field label="Brand" value={fields.brand} onChange={set("brand")} placeholder="Rauch" />
-            <Field label="Product type" value={fields.type} onChange={set("type")} />
-            <Field label="Collection" value={fields.collection} onChange={set("collection")} />
-          </s-stack>
-        )}
-        {tab !== "options" && (
-          <Field label="Part" type="number" min="1" value={fields.part} onChange={set("part")} />
-        )}
-        <s-stack direction="inline" gap="base">
-          <s-button loading={download.busy || undefined} onClick={() => download.start(path())}>
-            Export
-          </s-button>
-        </s-stack>
-        <DownloadResult errors={download.errors} note={download.note} />
-      </s-stack>
-    </s-section>
-  );
-}
-
-function ImportPanel({ tab, canWrite }) {
+function ImportPanel({ tab, canWrite, channels, vendors }) {
   const sample = useDownload();
+  const [choice, setChoice] = useState({ active: false, channels: [] });
   // Import re-sends the file, so only the file that was previewed may be imported.
   const fileInput = useRef(null);
   const previewer = useFetcher();
@@ -641,7 +532,14 @@ function ImportPanel({ tab, canWrite }) {
   const newCollections = result?.collections?.filter((c) => !c.exists).length ?? 0;
   const changedCollections = result?.collections?.filter((c) => c.changes.length).length ?? 0;
   const productCount = result?.products.filter((p) => !p.unchanged).length ?? 0;
-  const toImport = productCount + newCollections + changedCollections;
+  // Publishing applies to everything in the file, changed or not.
+  const publishing = choice.active || choice.channels.length > 0;
+  const published = !publishing
+    ? 0
+    : tab.id === "collections"
+      ? (result?.collections?.length ?? 0)
+      : (result?.products.length ?? 0);
+  const toImport = published || productCount + newCollections + changedCollections;
   const nothingNew = result?.importable && !toImport;
   const counted = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const importLabel = [
@@ -650,6 +548,9 @@ function ImportPanel({ tab, canWrite }) {
   ]
     .filter(Boolean)
     .join(" and ");
+  const label = publishing
+    ? counted(published, tab.id === "collections" ? "collection" : "product")
+    : importLabel;
   const canImport =
     canWrite &&
     result?.importable &&
@@ -660,6 +561,8 @@ function ImportPanel({ tab, canWrite }) {
   const send = (fetcher, intent) => {
     const data = new FormData();
     data.set("file", fileInput.current.files[0]);
+    if (choice.active) data.set("active", "1");
+    for (const id of choice.channels) data.append("channel", id);
     fetcher.submit(data, {
       method: "post",
       action: `/app/import?tab=${tab.id}${intent}`,
@@ -703,14 +606,17 @@ function ImportPanel({ tab, canWrite }) {
         </s-stack>
       </s-section>
 
-      <ExportSection tab={tab.id} />
+      <ExportSection tab={tab.id} vendors={vendors} />
 
       {result && (
         <s-section>
           {nothingNew ? (
-            <s-banner tone="info" heading="Nothing to import: the sheet matches the store" />
+            <s-stack direction="block" gap="base">
+              <s-banner tone="info" heading="Nothing to import: the sheet matches the store" />
+              {canWrite && <PublishChoice tab={tab.id} channels={channels} choice={choice} onChange={setChoice} />}
+            </s-stack>
           ) : result.importable ? (
-            <s-banner tone="success" heading={`Ready to import: ${importLabel}`}>
+            <s-banner tone="success" heading={`Ready to import: ${label}`}>
               Every row is correct.
               {canImport ? (
                 <s-stack direction="block" gap="base">
@@ -720,8 +626,9 @@ function ImportPanel({ tab, canWrite }) {
                       ? "Each product is backed up first, and Import history can restore it."
                       : "Updates cannot be undone from here, so export first to keep a copy of the old values."}
                   </s-text>
+                  <PublishChoice tab={tab.id} channels={channels} choice={choice} onChange={setChoice} />
                   <s-button variant="primary" loading={importing || undefined} onClick={startImporting}>
-                    Import {importLabel}
+                    Import {label}
                   </s-button>
                 </s-stack>
               ) : (
@@ -765,7 +672,7 @@ function ImportPanel({ tab, canWrite }) {
 }
 
 export default function ImportPage() {
-  const { canWrite } = useLoaderData();
+  const { canWrite, channels, vendors } = useLoaderData();
   const [tabId, setTab] = useState("products");
   const tab = TABS.find((t) => t.id === tabId);
   return (
@@ -780,7 +687,7 @@ export default function ImportPage() {
         </s-stack>
       </s-section>
       {/* A new panel per tab, so one tab's file and preview never show under another. */}
-      {tab ? <ImportPanel key={tab.id} tab={tab} canWrite={canWrite} /> : <ConvertPanel />}
+      {tab ? <ImportPanel key={tab.id} tab={tab} canWrite={canWrite} channels={channels} vendors={vendors} /> : <ConvertPanel />}
     </s-page>
   );
 }

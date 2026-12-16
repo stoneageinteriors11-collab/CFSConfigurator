@@ -1,6 +1,6 @@
 // Downloads products or collections as they are now, in the upload file's layout.
 import { authenticate } from "../shopify.server";
-import { findProductIds, listCollections, loadProductDetail, PER_PART } from "../import/details.server.js";
+import { countCollections, countProducts, findProductIds, listCollections, loadProductDetail, PER_PART } from "../import/details.server.js";
 import { findProducts } from "../import/find-products.server.js";
 import { writeWorkbook } from "../import/spreadsheet.server.js";
 import { exportRows } from "../import/update.js";
@@ -30,6 +30,14 @@ export const loader = async ({ request }) => {
   const params = new URL(request.url).searchParams;
   const value = (name) => (params.get(name) ?? "").trim();
   const part = Math.max(1, Number.parseInt(value("part"), 10) || 1);
+
+  if (value("count")) {
+    const count =
+      value("kind") === "collections"
+        ? await countCollections(admin.graphql)
+        : await countProducts(admin.graphql, value("brand"));
+    return Response.json({ count, perFile: PER_PART });
+  }
 
   if (value("kind") === "collections") {
     const all = await listCollections(admin.graphql);

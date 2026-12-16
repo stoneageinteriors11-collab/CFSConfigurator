@@ -5,6 +5,7 @@ import { buildProduct } from "./build-product.js";
 import { createCollection, createProduct } from "./catalog.server.js";
 import { loadProductDetail, updateCollection, updateProduct } from "./details.server.js";
 import { productDiff } from "./update.js";
+import { publish } from "./publish.server.js";
 import { loadConfigurableProduct } from "../pricing/load-product.server.js";
 import { checkSharedOptions, warmSharedOptions } from "./shared-options.server.js";
 import { addVariantPictures } from "./size-pictures.server.js";
@@ -153,23 +154,30 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
     }
   };
 
-  for (let plan of plans) {
+  const writeOne = async (planned) => {
+    let plan = planned;
+    if (plan.publishOnly) {
+      done.push({ cfsProductId: plan.cfsProductId, productId: plan.productId, title: plan.title, resourceId: plan.resourceId, status: "imported", ready: true, message: "", backupId: null });
+      await record({});
+      return;
+    }
     if (plan.collection) {
       const entry = { cfsProductId: plan.cfsProductId, productId: null, title: plan.title, backupId: null };
       try {
-        await createCollection(graphql, plan.collection, { sleep });
-        done.push({ ...entry, status: "imported", ready: true, message: "Collection created, not published" });
+        const resourceId = await createCollection(graphql, plan.collection, { sleep });
+        done.push({ ...entry, resourceId, status: "imported", ready: true, message: plan.publish ? "Collection created" : "Collection created, not published" });
       } catch (error) {
         done.push({ ...entry, status: "failed", ready: false, message: `Check this collection: ${error.message}` });
       }
       await record({});
-      continue;
+      return;
     }
     if (plan.collectionUpdate || plan.update) {
       const entry = { cfsProductId: plan.cfsProductId, productId: plan.productId, title: plan.title, backupId: null };
       try {
         let count;
         if (plan.collectionUpdate) {
+          entry.resourceId = plan.collectionUpdate.id;
           await updateCollection(graphql, plan.collectionUpdate.id, plan.collectionUpdate.fields, { sleep });
           count = plan.collectionUpdate.changes.length;
         } else {
@@ -186,7 +194,7 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
         done.push({ ...entry, status: "failed", ready: false, message: `Check this product: ${error.message}` });
       }
       await record({});
-      continue;
+      return;
     }
     if (plan.create) {
       const entry = { cfsProductId: plan.cfsProductId, title: plan.title, backupId: null };
@@ -200,12 +208,12 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
           : `Not created: ${error.message}`;
         done.push({ ...entry, productId, status: "failed", ready: false, message });
         await record({});
-        continue;
+        return;
       }
       if (!plan.options) {
         done.push({ ...entry, productId, status: "imported", ready: true, message: "Created as a draft" });
         await record({});
-        continue;
+        return;
       }
     }
     const entry = {
@@ -225,7 +233,7 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
     if (!live) {
       done.push({ ...entry, status: "failed", ready: false, message: CANNOT_READ, backupId: null });
       await record({});
-      continue;
+      return;
     }
     if (!unchangedSince(plan.current, live)) {
       const again = run.kind === "restore" ? "try the restore again" : "preview the sheet again";
@@ -237,7 +245,7 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
         backupId: null,
       });
       await record({});
-      continue;
+      return;
     }
 
     let backup = null;
@@ -260,7 +268,7 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
     } catch {
       done.push({ ...entry, status: "failed", ready: false, message: BACKUP_FAILED, backupId: null });
       await record({});
-      continue;
+      return;
     }
 
     let result;
@@ -315,6 +323,26 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
         message: result.error,
         backupId: unchanged ? null : backup.id,
       });
+    }
+    await record({});
+  };
+
+  for (const plan of plans) {
+    await writeOne(plan);
+    // Made visible only once everything else worked and the product can be sold.
+    const entry = done.at(-1);
+    const id = entry?.resourceId ?? entry?.productId;
+    if (!plan.publish || !id || !["imported", "restored"].includes(entry.status)) continue;
+    if (!entry.ready) entry.message += " Not made active or published: it is not ready to sell.";
+    else {
+      try {
+        const made = await publish(graphql, id, plan.publish, { sleep });
+        const sentence = made && made[0].toUpperCase() + made.slice(1);
+        entry.message = [plan.publish.active ? entry.message.replace(/ as a draft$/, "") : entry.message, sentence].filter(Boolean).join(". ");
+      } catch (error) {
+        entry.status = "failed";
+        entry.message = `Check this product: ${entry.message || "Saved"}, but not published (${error.message})`;
+      }
     }
     await record({});
   }

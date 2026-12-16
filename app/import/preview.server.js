@@ -330,7 +330,8 @@ export async function prepareImport(graphql, bytes, { inspect, only } = {}) {
       importable,
       errors,
       products,
-      collections: [...collections.collections.values()].map(({ name, exists, update }) => ({
+      collections: [...collections.collections.values()].map(({ name, exists, update, shopId }) => ({
+        id: shopId ?? null,
         name,
         exists,
         changes: update?.changes ?? [],
