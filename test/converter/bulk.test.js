@@ -34,6 +34,14 @@ test("a product the shop refuses is left out and the rest still upload", async (
   assert.deepEqual(result.problems, [{ id: "2", name: "", reason: "bad code" }]);
 });
 
+test("it says which step it is on and how many are done", async () => {
+  const api = fakeApi();
+  api.run = async () => ({ status: "done", total: 3, results: [{ status: "imported" }] });
+  const steps = [];
+  await bulkUpload(api, ["1", "3"], { wait: noWait, onStep: (step) => steps.push(step) });
+  assert.ok(steps.includes("Products 1 to 2. Uploading products: 1 of 3 done"));
+});
+
 test("products are made active only after their options, and collections are made once", async () => {
   const api = fakeApi();
   const ids = Array.from({ length: BULK_BATCH + 1 }, (_, i) => `x${i}`);

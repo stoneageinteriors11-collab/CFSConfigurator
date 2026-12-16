@@ -100,18 +100,17 @@ export function ConvertPanel({ canWrite, channels }) {
   const ready = FILES.every((f) => f.optional || files[f.key]) && ids.length > 0 && ids.length <= MAX_IDS;
 
   /** The rows of the chosen products from the chosen files. */
-  const read = async () => {
+  const read = async (report) => {
     const data = { ids, mode };
     const chosen = new Set(ids);
     let titles = new Set();
     // The ranges file is last: it is filtered by the ranges of the chosen products.
     for (const file of FILES) {
-      setStatus(`Reading ${file.label}…`);
+      report(`Reading ${file.label}…`);
       const picker = rowPicker(file.key, { ids: chosen, titles });
       data[file.key] = files[file.key] ? await readRows(files[file.key], picker) : [];
       if (file.key === "shopify") titles = new Set(data.shopify.map((r) => r["Mapped Range Name"].trim()));
     }
-    setStatus(null);
     return data;
   };
 
@@ -127,8 +126,9 @@ export function ConvertPanel({ canWrite, channels }) {
     return body;
   };
 
-  const prepare = async () => {
-    const data = await read();
+  // The bulk upload reports on its own, so the Convert button above stays as it is.
+  const prepare = async (report) => {
+    const data = await read(report);
     return (batch, skipCollections) => send({ ...rowsFor(data, batch), skipCollections });
   };
 
@@ -150,7 +150,7 @@ export function ConvertPanel({ canWrite, channels }) {
     setError(null);
     setResult(null);
     try {
-      const data = await read();
+      const data = await read(setStatus);
       const batches = Math.ceil(ids.length / PER_BATCH);
       const total = { files: [], written: 0, problems: [], warnings: [] };
       for (let i = 0; i < batches; i += 1) {

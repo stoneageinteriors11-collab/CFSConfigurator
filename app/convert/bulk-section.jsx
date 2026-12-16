@@ -33,13 +33,14 @@ const timeLeft = (ms) => {
   return minutes < 90 ? `${minutes} minutes` : `${(minutes / 60).toFixed(1)} hours`;
 };
 
-/** prepare() reads the chosen files and resolves to convert(ids, skipCollections). */
+/** prepare(report) reads the chosen files and resolves to convert(ids, skipCollections). */
 export function BulkSection({ ids, ready, canWrite, channels, prepare, saveProblems }) {
   const [agreed, setAgreed] = useState(false);
   const [choice, setChoice] = useState({ active: false, channels: [] });
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState(null);
+  const [step, setStep] = useState(null);
   const stop = useRef(false);
 
   const upload = async () => {
@@ -49,10 +50,11 @@ export function BulkSection({ ids, ready, canWrite, channels, prepare, saveProbl
     const started = Date.now();
     setProgress({ done: 0, total: ids.length, uploaded: 0, problems: [] });
     try {
-      const convert = await prepare();
+      const convert = await prepare(setStep);
       await bulkUpload(apiFor(convert), ids, {
         publish: choice.active || choice.channels.length ? choice : null,
         stopped: () => stop.current,
+        onStep: setStep,
         wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
         onProgress: (p) => setProgress({ ...p, left: ((Date.now() - started) / p.done) * (p.total - p.done) }),
       });
@@ -60,6 +62,7 @@ export function BulkSection({ ids, ready, canWrite, channels, prepare, saveProbl
       setError(problem.message);
     } finally {
       setRunning(false);
+      setStep(null);
     }
   };
 
@@ -96,6 +99,7 @@ export function BulkSection({ ids, ready, canWrite, channels, prepare, saveProbl
             </s-button>
           )}
         </s-stack>
+        {running && step && <s-text>{step}</s-text>}
         {progress && (
           <s-banner
             tone={progress.problems.length ? "warning" : "info"}

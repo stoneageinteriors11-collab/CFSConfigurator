@@ -24,7 +24,7 @@ class Refused extends Error {
 }
 
 /** Imports one file and waits for it. Returns the run's results, empty when nothing changed. */
-async function importFile(api, file, tab, publish, wait) {
+async function importFile(api, file, tab, publish, wait, onRun) {
   let started;
   for (let attempt = 1; ; ) {
     started = await api.start(file, tab, publish);
@@ -41,17 +41,19 @@ async function importFile(api, file, tab, publish, wait) {
     await wait(POLL_MS);
     // A poll that fails is only missed; the import carries on in the app.
     const run = await api.run(started.runId).catch(() => null);
+    if (run) onRun(run.results.length, run.total);
     if (run && run.status !== "running") return run.results;
   }
 }
 
 /** One batch. publish: { active, channels } or null. Returns { uploaded, problems, collections }. */
-async function uploadBatch(api, ids, { publish, done, wait }) {
+async function uploadBatch(api, ids, { publish, done, wait, onStep }) {
   const problems = [];
   const left = new Set(ids);
   const collections = [];
   for (;;) {
     if (!left.size) return { uploaded: 0, problems, collections };
+    onStep("Converting and checking pictures");
     const converted = await api.convert([...left], done);
     for (const problem of converted.problems) {
       problems.push({ id: problem.id, name: problem.name, reason: problem.reason });
@@ -59,6 +61,10 @@ async function uploadBatch(api, ids, { publish, done, wait }) {
     }
     try {
       const failed = new Map();
+      const step = async (label, file, tab, choice) => {
+        onStep(label);
+        return importFile(api, file, tab, choice, wait, (count, total) => onStep(`${label}: ${count} of ${total} done`));
+      };
       const note = (results) => {
         for (const r of results)
           if (r.status !== "imported" || r.ready === false) failed.set(r.cfsProductId, { id: r.cfsProductId, name: r.title, reason: r.message });
@@ -66,7 +72,7 @@ async function uploadBatch(api, ids, { publish, done, wait }) {
       for (const file of converted.files) {
         const tab = TAB_OF[file.name[0]];
         const channels = tab === "collections" && publish?.channels.length ? { active: false, channels: publish.channels } : null;
-        note(await importFile(api, file, tab, channels, wait));
+        note(await step(`Uploading ${tab}`, file, tab, channels));
         if (tab === "collections") collections.push(...(converted.collections ?? []));
       }
       // Made visible last, once options are on, and never for a product that had a problem.
@@ -74,7 +80,7 @@ async function uploadBatch(api, ids, { publish, done, wait }) {
       if (publish) await wait(PAUSE_MS);
       if (publish)
         for (const file of converted.files.filter((f) => TAB_OF[f.name[0]] === "products"))
-          note(await importFile(api, file, "products", { ...publish, hold: [...failed.keys()] }, wait));
+          note(await step("Publishing products", file, "products", { ...publish, hold: [...failed.keys()] }));
       problems.push(...failed.values());
       return { uploaded: [...left].filter((id) => !failed.has(id)).length, problems, collections };
     } catch (error) {
@@ -95,18 +101,20 @@ async function uploadBatch(api, ids, { publish, done, wait }) {
 
 /**
  * api: { convert(ids, skipCollections), start(file, tab, publish), run(id) }.
- * onProgress gets { done, total, uploaded, problems } after each batch. stopped() ends the run
- * before the next batch.
+ * onProgress gets { done, total, uploaded, problems } after each batch, and onStep a sentence
+ * saying what is happening now. stopped() ends the run before the next batch.
  */
-export async function bulkUpload(api, ids, { publish = null, onProgress, stopped = () => false, wait }) {
+export async function bulkUpload(api, ids, { publish = null, onProgress, onStep = () => {}, stopped = () => false, wait }) {
   const progress = { done: 0, total: ids.length, uploaded: 0, problems: [] };
   // Collections made in this run, so a later batch cannot make one a second time.
   const made = new Set();
   for (let at = 0; at < ids.length && !stopped(); at += BULK_BATCH) {
     const batch = ids.slice(at, at + BULK_BATCH);
+    const range = `Products ${at + 1} to ${at + batch.length}`;
     let result;
     try {
-      result = await uploadBatch(api, batch, { publish, done: [...made], wait });
+      const report = (step) => onStep(`${range}. ${step}`);
+      result = await uploadBatch(api, batch, { publish, done: [...made], wait, onStep: report });
     } catch (error) {
       result = { uploaded: 0, collections: [], problems: batch.map((id) => ({ id, name: "", reason: error.message })) };
     }

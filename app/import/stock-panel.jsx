@@ -45,7 +45,8 @@ export function StockPanel({ canWrite, locations, vendors }) {
   const [previewed, setPreviewed] = useState(null);
   const [plan, setPlan] = useState(null);
   const [done, setDone] = useState(null);
-  const [busy, setBusy] = useState(false);
+  // "preview" or "import", so only the pressed button spins.
+  const [busy, setBusy] = useState(null);
 
   const reset = () => {
     setPreviewed(null);
@@ -58,14 +59,14 @@ export function StockPanel({ canWrite, locations, vendors }) {
     form.set("file", file);
     form.set("location", location);
     form.set("intent", intent);
-    setBusy(true);
+    setBusy(intent);
     try {
       const response = await fetch("/app/import/stock", { method: "POST", body: form });
       return (await response.json().catch(() => null)) ?? { errors: [`The app answered ${response.status}`] };
     } catch {
       return { errors: ["The app could not be reached; try again"] };
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -108,7 +109,7 @@ export function StockPanel({ canWrite, locations, vendors }) {
           }} />
           <s-stack direction="inline" gap="base">
             <input ref={fileInput} type="file" accept=".xlsx,.csv" aria-label="Stock file (.xlsx or .csv)" onChange={reset} />
-            <s-button variant="primary" loading={busy || undefined} onClick={preview}>
+            <s-button variant="primary" loading={busy === "preview" || undefined} disabled={busy === "import" || undefined} onClick={preview}>
               Preview
             </s-button>
           </s-stack>
@@ -164,7 +165,7 @@ export function StockPanel({ canWrite, locations, vendors }) {
             )}
             {ready && canWrite && (
               <s-stack direction="inline" gap="base">
-                <s-button variant="primary" loading={busy || undefined} onClick={apply}>
+                <s-button variant="primary" loading={busy === "import" || undefined} disabled={busy === "preview" || undefined} onClick={apply}>
                   Import {plan.changes.length} changes
                 </s-button>
               </s-stack>
