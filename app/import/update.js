@@ -6,7 +6,14 @@ const CLEAR = "-";
 // Excel holds 32,767 characters in a cell; a longer text is left blank, so it stays as it is.
 const MAX_CELL = 32000;
 const KG = { KILOGRAMS: 1, GRAMS: 0.001, POUNDS: 0.45359237, OUNCES: 0.028349523125 };
-const SKU = /^(?:CFS|UD|CFS-TYPE)-(\d+)-(\d+)$/;
+const SKU = /^(?:CFS|UD|CFS-TYPE)-(\d+)(?:-(\d+))?$/;
+
+/** A variant's product ID and size ID. A product's only variant may have no size ID: it is size 1. */
+function skuOf(variant, only) {
+  const [, id, size] = SKU.exec(variant.sku ?? "") ?? [];
+  if (!id || (!size && !only)) return null;
+  return { id, size: size ?? "1" };
+}
 
 const fixed = (value) => (value === null || value === undefined || value === "" ? "" : Number(value).toFixed(2));
 const text = (value) => String(value ?? "").replace(/\r/g, "").trim();
@@ -74,7 +81,10 @@ export function productDiff(product, current) {
 
   const variants = [];
   for (const row of product.variants) {
-    const match = current.variants.find((v) => SKU.exec(v.sku ?? "")?.slice(1).join("-") === `${product.id}-${row.sizeId}`);
+    const match = current.variants.find((v) => {
+      const sku = skuOf(v, current.variants.length === 1);
+      return sku?.id === product.id && sku.size === row.sizeId;
+    });
     if (!match) {
       problems.push(`Size ${row.sizeId} is not in the shop; an upload does not add sizes to an existing product`);
       continue;
@@ -135,8 +145,10 @@ export function exportRows(details) {
   const variants = [];
   const skipped = [];
   for (const product of details) {
-    const sized = product.variants.map((v) => ({ v, match: SKU.exec(v.sku ?? "") })).filter((s) => s.match);
-    const id = sized[0]?.match[1];
+    const sized = product.variants
+      .map((v) => ({ v, sku: skuOf(v, product.variants.length === 1) }))
+      .filter((s) => s.sku);
+    const id = sized[0]?.sku.id;
     if (!id) {
       skipped.push(product.title);
       continue;
@@ -154,11 +166,11 @@ export function exportRows(details) {
       "SEO description": text(product.seo?.description),
       Collections: "",
     });
-    for (const { v, match } of sized) {
-      if (match[1] !== id) continue;
+    for (const { v, sku } of sized) {
+      if (sku.id !== id) continue;
       variants.push({
         "Product ID": id,
-        "Size ID": match[2],
+        "Size ID": sku.size,
         Name: v.title,
         Price: fixed(v.price),
         "Compare at price": fixed(v.compareAtPrice),

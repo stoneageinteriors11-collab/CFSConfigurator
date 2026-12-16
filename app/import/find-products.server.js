@@ -1,5 +1,5 @@
 // Finds the Shopify product for each CFS product ID through its variant SKUs
-// ({PREFIX}-{productId}-{sizeId}). Read only.
+// ({PREFIX}-{productId}-{sizeId}, or {PREFIX}-{productId} for a product with no sizes). Read only.
 import { loadConfigurableProduct } from "../pricing/load-product.server.js";
 import { sizeIdOf } from "./build-product.js";
 
@@ -15,7 +15,7 @@ const PARTIAL =
   "Shopify returned only part of this product (over 250 sizes, or its choices could not all be read)";
 
 async function findOne(graphql, id) {
-  const query = `sku:CFS-${id}-* OR sku:UD-${id}-* OR sku:CFS-TYPE-${id}-*`;
+  const query = `sku:CFS-${id}-* OR sku:UD-${id}-* OR sku:CFS-TYPE-${id}-* OR sku:CFS-${id} OR sku:UD-${id}`;
   const response = await graphql(VARIANTS_BY_SKU_QUERY, {
     variables: { query },
   });
@@ -26,7 +26,9 @@ async function findOne(graphql, id) {
 
   // Shopify's search matches loosely, so only exact SKU patterns count.
   const productIds = new Set(
-    variants.nodes.filter((v) => sizeIdOf(v.sku, id)).map((v) => v.product.id),
+    variants.nodes
+      .filter((v) => sizeIdOf(v.sku, id) || v.sku === `UD-${id}` || v.sku === `CFS-${id}`)
+      .map((v) => v.product.id),
   );
   if (productIds.size === 0)
     return {

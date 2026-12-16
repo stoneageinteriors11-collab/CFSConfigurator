@@ -42,7 +42,7 @@ test("finds the product whose sizes carry the CFS product ID", async () => {
   const found = await findProducts(graphql, ["146477"]);
   assert.equal(found.get("146477").product.productId, P1);
   assert.equal(found.get("146477").product.ordinary, true);
-  assert.equal(calls[0].query, "sku:CFS-146477-* OR sku:UD-146477-* OR sku:CFS-TYPE-146477-*");
+  assert.equal(calls[0].query, "sku:CFS-146477-* OR sku:UD-146477-* OR sku:CFS-TYPE-146477-* OR sku:CFS-146477 OR sku:UD-146477");
 });
 
 test("ignores SKUs that only start with the same digits", async () => {
@@ -52,6 +52,11 @@ test("ignores SKUs that only start with the same digits", async () => {
   });
   const found = await findProducts(graphql, ["146477"]);
   assert.equal(found.get("146477").product.productId, P1);
+});
+
+test("finds a product with no sizes by its one-part SKU", async () => {
+  const { graphql } = fakeShopify({ skus: { 146477: [["UD-146477", P1]] }, products: { [P1]: productData(P1) } });
+  assert.equal((await findProducts(graphql, ["146477"])).get("146477").product.productId, P1);
 });
 
 test("explains a product that is not found", async () => {

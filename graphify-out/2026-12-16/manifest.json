@@ -582,9 +582,9 @@
     "semantic_hash": ""
   },
   "app/import/spreadsheet.server.js": {
-    "mtime": 1797416609.8589036,
-    "seen": 1797416680.5612316,
-    "ast_hash": "c954ca4e2c9e472979540a6153d18110",
+    "mtime": 1797418469.911717,
+    "seen": 1797418623.8098402,
+    "ast_hash": "ef65c0d3c3f5492b8774e966602ae1f4",
     "semantic_hash": ""
   },
   "test/import/spreadsheet.test.js": {
@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "app/import/preview.server.js": {
-    "mtime": 1797418058.7102182,
-    "seen": 1797418161.5168767,
-    "ast_hash": "42d9a831c914326548ed6a06da5c737c",
+    "mtime": 1797418469.851674,
+    "seen": 1797418623.8098402,
+    "ast_hash": "356e2d5f9907341ce84ba2927a4fb753",
     "semantic_hash": ""
   },
   "test/import/preview.test.js": {
@@ -726,9 +726,9 @@
     "semantic_hash": ""
   },
   "app/import/shared-options.server.js": {
-    "mtime": 1794896465.4544249,
-    "seen": 1794896855.4309063,
-    "ast_hash": "62f1af84e3da40d131dad0c028edab2f",
+    "mtime": 1797418469.8806918,
+    "seen": 1797418623.8098402,
+    "ast_hash": "0b55f1f064b13b2e1fb9c4f129493ca1",
     "semantic_hash": ""
   },
   "test/import/shared-options.test.js": {
@@ -756,9 +756,9 @@
     "semantic_hash": ""
   },
   "test/import/fake-store.js": {
-    "mtime": 1797400081.609763,
-    "seen": 1797400118.6349616,
-    "ast_hash": "d3451010451e7701fa2bee20125b0da7",
+    "mtime": 1797418487.0566273,
+    "seen": 1797418623.8098402,
+    "ast_hash": "03f158f73baa25739043d8829ee7ea38",
     "semantic_hash": ""
   },
   "test/import/write-product.test.js": {
@@ -768,9 +768,9 @@
     "semantic_hash": ""
   },
   "app/import/import-run.server.js": {
-    "mtime": 1797418076.549238,
-    "seen": 1797418161.5168767,
-    "ast_hash": "e087a5f2a3b3574d3f0ffbf9dc767c16",
+    "mtime": 1797418469.9107194,
+    "seen": 1797418623.8098402,
+    "ast_hash": "48c821a637fd157591c484598f6167ed",
     "semantic_hash": ""
   },
   "test/import/import-run.test.js": {
@@ -966,9 +966,9 @@
     "semantic_hash": ""
   },
   "docs/URBANDECO-SETUP.md": {
-    "mtime": 1797418076.5502388,
-    "seen": 1797418161.5168767,
-    "ast_hash": "04c45530533cec50175a8086cef18894",
+    "mtime": 1797418470.1731374,
+    "seen": 1797418623.8098402,
+    "ast_hash": "358f22442b4b5ab297d4ca249ab50836",
     "semantic_hash": ""
   },
   "app/import/picture-check.server.js": {
@@ -1002,9 +1002,9 @@
     "semantic_hash": ""
   },
   "docs/PRODUCTS-AND-OPTIONS.md": {
-    "mtime": 1797416960.5054417,
-    "seen": 1797417251.9310699,
-    "ast_hash": "f85bd9a05e63fdf43ee2e9b097f2a04b",
+    "mtime": 1797418470.1731374,
+    "seen": 1797418623.8098402,
+    "ast_hash": "d21edfd5e95a28f973539e4ae661f023",
     "semantic_hash": ""
   },
   "test/converter/convert.test.js": {
@@ -1020,9 +1020,9 @@
     "semantic_hash": ""
   },
   "app/import/catalog.js": {
-    "mtime": 1797416569.8611975,
-    "seen": 1797416680.5612316,
-    "ast_hash": "3b2ae3b5873a2f06b73d590a0482252c",
+    "mtime": 1797418469.9622855,
+    "seen": 1797418623.8098402,
+    "ast_hash": "d76d8ef9b6132969e7c96108e442438d",
     "semantic_hash": ""
   },
   "app/import/catalog.server.js": {
@@ -1068,15 +1068,15 @@
     "semantic_hash": ""
   },
   "app/convert/build.js": {
-    "mtime": 1797416937.2796333,
-    "seen": 1797417251.9310699,
-    "ast_hash": "d7099b4f16026e5d50bb43943be0f205",
+    "mtime": 1797418470.0903294,
+    "seen": 1797418623.8098402,
+    "ast_hash": "9b4f4c034a6de5eea705cdca75c95eaa",
     "semantic_hash": ""
   },
   "app/convert/convert-panel.jsx": {
-    "mtime": 1797417019.506022,
-    "seen": 1797417251.9310699,
-    "ast_hash": "4eaa3d367235df347c9322bf7f79af2c",
+    "mtime": 1797418470.155634,
+    "seen": 1797418623.8098402,
+    "ast_hash": "265378271c03b415bbbb343ae3a47629",
     "semantic_hash": ""
   },
   "app/convert/convert.js": {
@@ -1092,15 +1092,15 @@
     "semantic_hash": ""
   },
   "app/convert/pick.js": {
-    "mtime": 1797416912.7545702,
-    "seen": 1797417251.9310699,
-    "ast_hash": "8cd437e3963710dc09b7f3751f317c36",
+    "mtime": 1797418469.9847991,
+    "seen": 1797418623.8098402,
+    "ast_hash": "f2b048b5b75c4c268e4e5af5a6162cab",
     "semantic_hash": ""
   },
   "app/routes/app.import.convert.jsx": {
-    "mtime": 1797416941.2375972,
-    "seen": 1797417251.9310699,
-    "ast_hash": "4ce2f26dd840837ffbbb63492d02372b",
+    "mtime": 1797418470.0993292,
+    "seen": 1797418623.8098402,
+    "ast_hash": "cbeecf11d8455ffb2d5b708f4a249bf1",
     "semantic_hash": ""
   },
   "test/converter/build.test.js": {
@@ -1125,6 +1125,18 @@
     "mtime": 1797418058.0924602,
     "seen": 1797418161.5168767,
     "ast_hash": "c97def9f13dba597c7078a33712f74f3",
+    "semantic_hash": ""
+  },
+  "app/import/files.server.js": {
+    "mtime": 1797418469.3415775,
+    "seen": 1797418623.8098402,
+    "ast_hash": "13c1749ef3beb997308f8ac8c8a85ceb",
+    "semantic_hash": ""
+  },
+  "test/import/files.test.js": {
+    "mtime": 1797418469.396743,
+    "seen": 1797418623.8098402,
+    "ast_hash": "0a97a482ac53c7c2d0f8ccc4222add43",
     "semantic_hash": ""
   },
   "package-lock.json": {
