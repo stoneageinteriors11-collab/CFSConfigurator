@@ -582,15 +582,15 @@
     "semantic_hash": ""
   },
   "app/import/spreadsheet.server.js": {
-    "mtime": 1797403657.149567,
-    "seen": 1797403972.1973755,
-    "ast_hash": "52b22f59b6087e0d96afc5e72ab9ad24",
+    "mtime": 1797414538.209337,
+    "seen": 1797414669.9285839,
+    "ast_hash": "9df25d5d428ccd02b645197763b0c1ec",
     "semantic_hash": ""
   },
   "test/import/spreadsheet.test.js": {
-    "mtime": 1797403657.1505673,
-    "seen": 1797403972.1973755,
-    "ast_hash": "a7176e622a162a6eb97d7e79d1d3896e",
+    "mtime": 1797414471.6701677,
+    "seen": 1797414669.9285839,
+    "ast_hash": "627b5bdaca2d92676fa63509484d436f",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-11-12-option-importer-preview.md": {
@@ -636,21 +636,21 @@
     "semantic_hash": ""
   },
   "app/import/find-products.server.js": {
-    "mtime": 1794483632.2661421,
-    "seen": 1794484553.0290341,
-    "ast_hash": "08c42272b1a8d9c9e57a26cfc2bcab1d",
+    "mtime": 1797414458.046254,
+    "seen": 1797414669.9285839,
+    "ast_hash": "7f11a41c46b6177090ba74471e3e3b36",
     "semantic_hash": ""
   },
   "test/import/find-products.test.js": {
-    "mtime": 1794486260.2733483,
-    "seen": 1794486446.213103,
-    "ast_hash": "570b2e69b596f21473cdda8a0115c83f",
+    "mtime": 1797414471.6701677,
+    "seen": 1797414669.9285839,
+    "ast_hash": "61396e6e415e2699739bb21437486004",
     "semantic_hash": ""
   },
   "app/import/preview.server.js": {
-    "mtime": 1797403657.2298586,
-    "seen": 1797403972.1973755,
-    "ast_hash": "0ba28059aa4bd455ddcc7d7752123d9d",
+    "mtime": 1797414462.5110426,
+    "seen": 1797414669.9285839,
+    "ast_hash": "4f0a73ab630145b1ff964762f761e6d3",
     "semantic_hash": ""
   },
   "test/import/preview.test.js": {
@@ -660,15 +660,15 @@
     "semantic_hash": ""
   },
   "app/routes/app.import.jsx": {
-    "mtime": 1797403657.3429158,
-    "seen": 1797403972.1973755,
-    "ast_hash": "d3c16a83832ee6dd1ef6bb7722a99247",
+    "mtime": 1797414462.746391,
+    "seen": 1797414669.9285839,
+    "ast_hash": "8b308ca9ee3e62e60433ce747fc2fbdc",
     "semantic_hash": ""
   },
   "app/routes/app.import.sample.jsx": {
-    "mtime": 1794480318.8947144,
-    "seen": 1794480456.9297438,
-    "ast_hash": "87b6490788f7c1873161bb100169870a",
+    "mtime": 1797414462.5630996,
+    "seen": 1797414669.9285839,
+    "ast_hash": "349ec6a905a0e8e6008fd27924336343",
     "semantic_hash": ""
   },
   "app/import/current-options.server.js": {
@@ -768,9 +768,9 @@
     "semantic_hash": ""
   },
   "app/import/import-run.server.js": {
-    "mtime": 1797403657.261917,
-    "seen": 1797403972.1973755,
-    "ast_hash": "1cd00b1107956dba3c4f601fba5d4c14",
+    "mtime": 1797414520.6715944,
+    "seen": 1797414669.9285839,
+    "ast_hash": "a1a90509f0a2eb6b5b742b99785e63a9",
     "semantic_hash": ""
   },
   "test/import/import-run.test.js": {
@@ -978,9 +978,9 @@
     "semantic_hash": ""
   },
   "app/import/size-pictures.server.js": {
-    "mtime": 1797403656.386866,
-    "seen": 1797403972.1973755,
-    "ast_hash": "d0405e252d96c9010762aae96427f73d",
+    "mtime": 1797414458.0472567,
+    "seen": 1797414669.9285839,
+    "ast_hash": "94b0ca59cc86f80e53f54905c80ed44f",
     "semantic_hash": ""
   },
   "test/import/picture-check.test.js": {
@@ -1002,9 +1002,9 @@
     "semantic_hash": ""
   },
   "docs/PRODUCTS-AND-OPTIONS.md": {
-    "mtime": 1797413085.734905,
-    "seen": 1797413231.7170799,
-    "ast_hash": "2c4ec1441c538926c2d5a46f3c6176e4",
+    "mtime": 1797414520.6845963,
+    "seen": 1797414669.9285839,
+    "ast_hash": "5cc2c9abfed1886d6a5cb6a5817496ef",
     "semantic_hash": ""
   },
   "test/converter/convert.test.js": {
@@ -1035,6 +1035,30 @@
     "mtime": 1797413085.7339048,
     "seen": 1797413231.7170799,
     "ast_hash": "87167ab85443f480a91ba8a3e5b1c424",
+    "semantic_hash": ""
+  },
+  "app/import/catalog.js": {
+    "mtime": 1797414520.549788,
+    "seen": 1797414669.9285839,
+    "ast_hash": "e8d369c0aa57c54825305d64abef0f55",
+    "semantic_hash": ""
+  },
+  "app/import/catalog.server.js": {
+    "mtime": 1797414520.6012585,
+    "seen": 1797414669.9285839,
+    "ast_hash": "fab864ef2a479381fe4d1f8f862eab22",
+    "semantic_hash": ""
+  },
+  "test/import/catalog.test.js": {
+    "mtime": 1797414520.6845963,
+    "seen": 1797414669.9285839,
+    "ast_hash": "1c41724e19c8cbc71b909bfdc5bd5121",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-16-product-upload-design.md": {
+    "mtime": 1797414328.6590173,
+    "seen": 1797414669.9285839,
+    "ast_hash": "38a466bc48d7ab718370830706ef6223",
     "semantic_hash": ""
   },
   "package-lock.json": {

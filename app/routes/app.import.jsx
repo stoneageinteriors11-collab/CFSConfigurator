@@ -522,6 +522,7 @@ export default function OptionsImport() {
   const { canWrite } = useLoaderData();
   const result = navigation.state === "idle" ? previous : undefined;
   const sample = useDownload();
+  const newSample = useDownload();
   const current = useDownload();
   const [ids, setIds] = useState("");
   // Import re-sends the file, so only the file that was previewed may be imported.
@@ -585,13 +586,13 @@ export default function OptionsImport() {
               Download options sample
             </s-button>
             <s-button
-              loading={sample.busy || undefined}
-              onClick={() => sample.start("/app/import/sample?kind=new")}
+              loading={newSample.busy || undefined}
+              onClick={() => newSample.start("/app/import/sample?kind=new")}
             >
               Download new product sample
             </s-button>
           </s-stack>
-          <DownloadProblems errors={sample.errors} />
+          <DownloadProblems errors={sample.errors ?? newSample.errors} />
           <Form
             method="post"
             encType="multipart/form-data"
