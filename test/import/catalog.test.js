@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { checkCatalog, productInput } from "../../app/import/catalog.js";
+import { checkCatalog, newProductProblems, productInput } from "../../app/import/catalog.js";
 import { prepareImport } from "../../app/import/preview.server.js";
 import { startImport } from "../../app/import/start-import.server.js";
 import { readWorkbook, writeWorkbook } from "../../app/import/spreadsheet.server.js";
@@ -38,10 +38,11 @@ test("a product becomes a draft with its sizes, photos and made-to-order stock r
 });
 
 test("mistakes are named by sheet and row", async () => {
-  const { errors } = await read({
+  const { products, errors: written } = await read({
     products: [product({ "Photo links": "http://a.test/1.jpg" }), product(), { "Product ID": "x", Title: "A" }, { "Product ID": "2", Title: "" }],
     variants: [size("1", "Small", "abc"), size("1", "Small", "5"), { "Product ID": "7", "Size ID": "1", Name: "A", Price: "1" }],
   });
+  const errors = [...written, ...[...products.values()].flatMap(newProductProblems)];
   const text = errors.map((e) => `${e.sheet} ${e.row}: ${e.message}`).join("\n");
   for (const part of ["https://", "listed twice", "must be a number", '"Title" is empty', "Price", "not on the Products sheet"])
     assert.match(text, new RegExp(part), part);

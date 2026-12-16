@@ -4,13 +4,19 @@
 const MONEY = /^\d+(\.\d{1,2})?$/;
 const YES_NO = { "": true, yes: true, no: false };
 
+// "-" clears a value on a product already in the shop; a new product has nothing to clear.
+const given = (text) => (text === "-" ? "" : text);
+const amount = (text) => text === "" || text === "-" || MONEY.test(text);
 const list = (text) => [...new Set(String(text).split(";").map((t) => t.trim()).filter(Boolean))];
 const money = (text) => (text ? Number(text).toFixed(2) : undefined);
 const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** Plain text to HTML: a blank line starts a paragraph, a single new line breaks the line. */
+/**
+ * Plain text to HTML: a blank line starts a paragraph, a single new line breaks the line.
+ * Text that is already HTML, as in an export, is kept as it is.
+ */
 export const toHtml = (text) =>
-  String(text)
+  /^\s*<[a-z!/]/i.test(text) ? String(text).trim() : String(text)
     .replace(/\r/g, "")
     .split(/\n\s*\n/)
     .map((p) => p.trim())
@@ -39,8 +45,6 @@ export function checkCatalog({ products = [], variants = [], collections = [] })
       continue;
     }
     const photos = list(values["Photo links"]);
-    if (!values.Title) bad('"Title" is empty');
-    for (const url of photos.filter((u) => !isHttps(u))) bad(`Photo link "${url}" must start with https://`);
     byId.set(id, {
       id,
       row,
@@ -49,7 +53,8 @@ export function checkCatalog({ products = [], variants = [], collections = [] })
       vendor: values.Brand,
       productType: values["Product type"],
       tags: list(values.Tags),
-      optionName: values["Option name"] || "Size",
+      optionName: given(values["Option name"]) || "Size",
+      optionNameGiven: values["Option name"],
       photos,
       seoTitle: values["SEO title"],
       seoDescription: values["SEO description"],
@@ -68,14 +73,13 @@ export function checkCatalog({ products = [], variants = [], collections = [] })
       continue;
     }
     if (!/^\d+$/.test(sizeId)) bad('"Size ID" must be a number');
-    if (!values.Name) bad('"Name" is empty');
-    if (!MONEY.test(values.Price)) bad('"Price" must be an amount such as 199.99');
-    for (const column of ["Compare at price", "Cost price", "Weight (kg)"])
-      if (values[column] && !MONEY.test(values[column])) bad(`"${column}" must be a number such as 199.99`);
-    const madeToOrder = YES_NO[values["Made to order"].toLowerCase()];
+    for (const column of ["Price", "Compare at price", "Cost price", "Weight (kg)"])
+      if (!amount(values[column])) bad(`"${column}" must be a number such as 199.99`);
+    const answer = values["Made to order"].toLowerCase();
+    const madeToOrder = YES_NO[answer];
     if (madeToOrder === undefined) bad('"Made to order" must be Yes, No or blank');
     if (product.variants.some((v) => v.sizeId === sizeId)) bad(`Size ${sizeId} is listed twice`);
-    if (product.variants.some((v) => v.name === values.Name)) bad(`The name "${values.Name}" is listed twice`);
+    if (values.Name && product.variants.some((v) => v.name === values.Name)) bad(`The name "${values.Name}" is listed twice`);
     product.variants.push({
       sizeId,
       name: values.Name,
@@ -85,7 +89,9 @@ export function checkCatalog({ products = [], variants = [], collections = [] })
       cost: values["Cost price"],
       barcode: values.Barcode,
       weight: values["Weight (kg)"],
-      madeToOrder,
+      // null: the cell is blank, so an existing size keeps its setting.
+      madeToOrder: answer ? madeToOrder : null,
+      row,
     });
   }
   if ([...byId.values()].some((p) => p.variants.length > 250))
@@ -118,18 +124,33 @@ export function checkCatalog({ products = [], variants = [], collections = [] })
 }
 
 const seo = (item) =>
-  item.seoTitle || item.seoDescription
-    ? { seo: { title: item.seoTitle || undefined, description: item.seoDescription || undefined } }
+  given(item.seoTitle) || given(item.seoDescription)
+    ? { seo: { title: given(item.seoTitle) || undefined, description: given(item.seoDescription) || undefined } }
     : {};
+
+/** What a product or size needs before it can be created. Returns errors for the preview. */
+export function newProductProblems(product) {
+  const errors = [];
+  const fail = (sheet, row, message) => errors.push({ sheet, row, message, product: product.id });
+  if (!given(product.title)) fail("Products", product.row, '"Title" is empty');
+  for (const url of product.photos.filter((u) => u !== "-" && !isHttps(u)))
+    fail("Products", product.row, `Photo link "${url}" must start with https://`);
+  if (!product.variants.length) fail("Products", product.row, "A new product needs at least one row on the Variants sheet");
+  for (const v of product.variants) {
+    if (!given(v.name)) fail("Variants", v.row, '"Name" is empty');
+    if (!given(v.price)) fail("Variants", v.row, '"Price" is empty');
+  }
+  return errors;
+}
 
 /** The productSet input of a new product. collectionTags: the tags its collections take it by. */
 export function productInput(product, collectionTags = [], collectionIds = []) {
   return {
     title: product.title,
-    descriptionHtml: toHtml(product.description),
-    vendor: product.vendor || undefined,
-    productType: product.productType || undefined,
-    tags: [...new Set([...product.tags, ...collectionTags])],
+    descriptionHtml: toHtml(given(product.description)),
+    vendor: given(product.vendor) || undefined,
+    productType: given(product.productType) || undefined,
+    tags: [...new Set([...product.tags.filter(given), ...collectionTags])],
     status: "DRAFT",
     collections: collectionIds.length ? collectionIds : undefined,
     ...seo(product),
@@ -138,16 +159,16 @@ export function productInput(product, collectionTags = [], collectionIds = []) {
       optionValues: [{ optionName: product.optionName, name: v.name }],
       sku: v.sku,
       price: money(v.price),
-      compareAtPrice: money(v.compareAt),
-      barcodes: v.barcode ? [{ value: v.barcode }] : undefined,
-      inventoryPolicy: v.madeToOrder ? "CONTINUE" : "DENY",
+      compareAtPrice: money(given(v.compareAt)),
+      barcodes: given(v.barcode) ? [{ value: v.barcode }] : undefined,
+      inventoryPolicy: v.madeToOrder === false ? "DENY" : "CONTINUE",
       inventoryItem: {
         tracked: true,
-        cost: money(v.cost),
-        measurement: v.weight ? { weight: { unit: "KILOGRAMS", value: Number(v.weight) } } : undefined,
+        cost: money(given(v.cost)),
+        measurement: given(v.weight) ? { weight: { unit: "KILOGRAMS", value: Number(v.weight) } } : undefined,
       },
     })),
-    files: product.photos.map((url) => ({ originalSource: url, contentType: "IMAGE" })),
+    files: product.photos.filter(given).map((url) => ({ originalSource: url, contentType: "IMAGE" })),
   };
 }
 
@@ -177,7 +198,7 @@ export const asShopifyProduct = (product) => ({
     title: v.name,
     price: money(v.price),
     inventoryQuantity: 0,
-    inventoryPolicy: v.madeToOrder ? "CONTINUE" : "DENY",
+    inventoryPolicy: v.madeToOrder === false ? "DENY" : "CONTINUE",
     inventoryItem: { tracked: true },
   })),
 });

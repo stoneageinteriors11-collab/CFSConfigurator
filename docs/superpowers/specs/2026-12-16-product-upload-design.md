@@ -80,6 +80,19 @@ A product with no rows in Groups and Choices is an ordinary product.
 - Stock quantities and publishing.
 - Uploading photo files; links only.
 
+## Added 16 December 2026: three tabs, export and update
+The Import page has Products, Options and Collections tabs; each reads only its own sheets and has
+its own sample and export. This replaces "Creates only" above for text and prices:
+
+- A product already in the shop: changed title, description, brand, type, tags, SEO text, option
+  and size names, prices, cost, barcode, weight and made to order are updated. Photos are not, and
+  no size is added or removed.
+- A collection already in the shop: description and SEO text are updated.
+- A blank cell leaves a value as it is; `-` clears it.
+- Exports give 100 products or collections a file, products filtered by IDs, brand, type or
+  collection. Products without SKUs like `UD-<product ID>-<size ID>` are left out and named.
+- Updates have no Restore button: export before updating.
+
 ## Limits
 100 products and 5 MB per file. No new Shopify permission.
 

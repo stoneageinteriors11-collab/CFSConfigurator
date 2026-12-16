@@ -1,7 +1,7 @@
 # Graph Report - cfs-configurator  (2026-12-16)
 
 ## Corpus Check
-- 175 files · ~126,740 words
+- 175 files · ~126,746 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 14 file(s) not represented in the graph (top: (none) 8, .toml 3, .css 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9d184fae`
+- Built from commit: `2a7031c6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -80,8 +80,8 @@
 - preview.server.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `buildProduct()` - 30 edges
-2. `loadConfigurableProduct()` - 30 edges
+1. `loadConfigurableProduct()` - 30 edges
+2. `buildProduct()` - 30 edges
 3. `prepareImport()` - 28 edges
 4. `exportRows()` - 27 edges
 5. `checkProduct()` - 20 edges
@@ -92,16 +92,16 @@
 10. `scripts` - 18 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Task 3: Check shared options against live products` --references--> `prepareImport()`  [INFERRED]
-  docs/superpowers/plans/2026-11-12-option-importer-write.md → app/import/preview.server.js
 - `Task 2: Check and type each row` --references--> `checkRows()`  [INFERRED]
   docs/superpowers/plans/2026-11-12-option-importer-preview.md → app/import/check-rows.js
 - `Task 1: Read entry IDs and option codes from Shopify` --references--> `fakeShop()`  [INFERRED]
   docs/superpowers/plans/2026-11-12-option-importer-write.md → test/import/fake-shop.js
-- `Task 7: Import button, progress and history` --references--> `prepareImport()`  [INFERRED]
+- `Task 3: Check shared options against live products` --references--> `prepareImport()`  [INFERRED]
   docs/superpowers/plans/2026-11-12-option-importer-write.md → app/import/preview.server.js
-- `Task 1: Build the current-options workbook` --references--> `previewImport()`  [INFERRED]
-  docs/superpowers/plans/2026-11-12-option-importer-download-current.md → app/import/preview.server.js
+- `Task 6: Import runs, backups and restore` --references--> `checkSharedOptions()`  [INFERRED]
+  docs/superpowers/plans/2026-11-12-option-importer-write.md → app/import/shared-options.server.js
+- `Task 6: Import runs, backups and restore` --references--> `writeProduct()`  [INFERRED]
+  docs/superpowers/plans/2026-11-12-option-importer-write.md → app/import/write-product.server.js
 
 ## Import Cycles
 - None detected.
@@ -361,16 +361,16 @@ Nodes (12): groupsPreview(), prepareImport(), previewImport(), refused(), MAX_SI
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `@shopify/shopify-app-react-router` connect `shopify.server.js` to `app.import.jsx`, `.graphqlrc.js`, `Server Rendering Runtime`, `staff.quote.jsx`, `package.json`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+- **Why does `exceljs` connect `spreadsheet.server.js` to `Server Rendering Runtime`, `package.json`?**
+  _High betweenness centrality (0.045) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `loadConfigurableProduct()` (e.g. with `Option importer, stage 1 (read-only preview) Implementation Plan` and `Task 3: Build a product's option data, and turn it back into rows`) actually correct?**
   _`loadConfigurableProduct()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `npx`, `@shopify/dev-mcp`, `npx` to the rest of the system?**
   _28 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `run.js` be split into smaller, more focused modules?**
   _Cohesion score 0.053939714436805924 - nodes in this community are weakly interconnected._
-- **Why does `exceljs` connect `spreadsheet.server.js` to `Server Rendering Runtime`, `package.json`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+- **Why does `@shopify/shopify-app-react-router` connect `shopify.server.js` to `app.import.jsx`, `.graphqlrc.js`, `Server Rendering Runtime`, `staff.quote.jsx`, `package.json`?**
+  _High betweenness centrality (0.034) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `prepareImport()` (e.g. with `Task 2: Mark products the sheet does not change` and `Task 3: Check shared options against live products`) actually correct?**
   _`prepareImport()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `recover-orders.test.js` be split into smaller, more focused modules?**

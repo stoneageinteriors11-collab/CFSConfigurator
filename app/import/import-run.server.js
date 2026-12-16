@@ -3,6 +3,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { buildProduct } from "./build-product.js";
 import { createCollection, createProduct } from "./catalog.server.js";
+import { loadProductDetail, updateCollection, updateProduct } from "./details.server.js";
+import { productDiff } from "./update.js";
 import { loadConfigurableProduct } from "../pricing/load-product.server.js";
 import { checkSharedOptions, warmSharedOptions } from "./shared-options.server.js";
 import { addVariantPictures } from "./size-pictures.server.js";
@@ -159,6 +161,29 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
         done.push({ ...entry, status: "imported", ready: true, message: "Collection created, not published" });
       } catch (error) {
         done.push({ ...entry, status: "failed", ready: false, message: `Check this collection: ${error.message}` });
+      }
+      await record({});
+      continue;
+    }
+    if (plan.collectionUpdate || plan.update) {
+      const entry = { cfsProductId: plan.cfsProductId, productId: plan.productId, title: plan.title, backupId: null };
+      try {
+        let count;
+        if (plan.collectionUpdate) {
+          await updateCollection(graphql, plan.collectionUpdate.id, plan.collectionUpdate.fields, { sleep });
+          count = plan.collectionUpdate.changes.length;
+        } else {
+          // Compared again with the product as it is now, so only real differences are written.
+          const detail = await loadProductDetail(graphql, plan.productId);
+          if (!detail) throw new Error("Shopify could not be read for it");
+          const diff = productDiff(plan.update, detail);
+          if (diff.problems.length) throw new Error(diff.problems.join("; "));
+          await updateProduct(graphql, plan.productId, diff, { sleep });
+          count = diff.changes.length;
+        }
+        done.push({ ...entry, status: "imported", ready: true, message: `Updated: ${count} change${count === 1 ? "" : "s"}` });
+      } catch (error) {
+        done.push({ ...entry, status: "failed", ready: false, message: `Check this product: ${error.message}` });
       }
       await record({});
       continue;

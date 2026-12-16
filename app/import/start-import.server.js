@@ -7,11 +7,11 @@ import { prepareImport } from "./preview.server.js";
  * runInBackground(work, runId) must call work(graphql) later, with a Shopify client that lasts beyond
  * this request. Returns { runId } or { errors }.
  */
-export async function startImport({ db, graphql, shop, bytes, fileName, createdBy, createdByName, runInBackground }) {
+export async function startImport({ db, graphql, shop, bytes, fileName, createdBy, createdByName, runInBackground, only }) {
   // Refuse before the slow checks when this store may not be written to (beginRun checks again).
   if (!writesAllowed(shop)) return { errors: ["Importing is not switched on for this store"] };
   // The sheet is checked again now, not trusted from the preview: Shopify may have changed since.
-  const { preview, plans } = await prepareImport(graphql, bytes);
+  const { preview, plans } = await prepareImport(graphql, bytes, { only });
   if (!preview.importable) {
     return { errors: ["The file no longer previews as ready to import; preview it again"] };
   }

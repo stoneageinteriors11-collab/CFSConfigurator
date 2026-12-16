@@ -160,6 +160,8 @@ files were received on 16 December 2026:
   (`--all` for the whole catalogue, `--prices regular` to leave out the CFS sale).
 - Built: product upload on the app's Import page. `Products`, `Variants` and `Collections`
   sheets create draft products and unpublished automatic collections (by tag), then set options.
+- Built: the Import page has Products, Options and Collections tabs, each with export. Uploading
+  an exported file updates text and prices (blank keeps a value, `-` clears it); photos stay.
 - Not built yet: the converter inside the app, and copying size drawings into Shopify. Until that copy is made, drawings load from the
   old CFS site and would stop showing if it closed.
 

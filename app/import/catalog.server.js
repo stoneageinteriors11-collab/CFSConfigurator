@@ -1,5 +1,6 @@
 // The Shopify side of new products and collections: finds existing collections and creates.
 import { collectionInput, productInput } from "./catalog.js";
+import { collectionDiff } from "./update.js";
 import { callShopify } from "./shopify-writes.server.js";
 
 const FIND_COLLECTION = `#graphql
@@ -8,6 +9,8 @@ const FIND_COLLECTION = `#graphql
       nodes {
         id
         title
+        descriptionHtml
+        seo { title description }
         sources {
           ... on CollectionConditionsSource {
             inclusion { conditions { __typename ... on CollectionSourceInclusionConditionProductTag { relation values } } }
@@ -50,6 +53,9 @@ export async function planCollections(graphql, sheetCollections, names) {
       else errors.push(`Collection "${name}" is not in the shop or on the Collections sheet`);
       continue;
     }
+    // A collection on the sheet that is already in the shop may have new text.
+    const diff = definition ? collectionDiff(definition, found) : null;
+    const update = diff?.changes.length ? { id: found.id, fields: diff.fields, changes: diff.changes } : null;
     const conditions = (found.sources ?? []).flatMap((source) => source.inclusion?.conditions ?? []);
     const tag = conditions.find((c) => c.relation === "TAGGED_WITH")?.values[0];
     if (tag) out.set(key, { name: found.title, exists: true, tag });
@@ -57,6 +63,7 @@ export async function planCollections(graphql, sheetCollections, names) {
     else if (!conditions.length) out.set(key, { name: found.title, exists: true, id: found.id });
     else if (definition) out.set(key, { name: found.title, exists: true });
     else errors.push(`Collection "${name}" is automatic and not by tag, so a product cannot be put in it`);
+    if (update && out.has(key)) out.get(key).update = update;
   }
   return { collections: out, errors };
 }

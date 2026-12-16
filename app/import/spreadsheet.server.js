@@ -382,16 +382,13 @@ export async function writeWorkbook(groups, choices, sizes, catalog = {}) {
   return Buffer.from(await book.xlsx.writeBuffer());
 }
 
-/** A filled example that creates a collection and a product with a colour option. */
+/** A filled example that creates one product with two sizes. */
 export const newProductWorkbook = () => {
   const id = "900000001";
   const photo = "https://images.choicefurnituresuperstore.co.uk/images2/Bedrooms/Chest-of-Drawers/V-35210-69JH-3-Drawer-Bedside-Cabinet.jpg";
   return writeWorkbook(
-    [{ "CFS product ID": id, Group: "Colour", "Display order": 1, Required: "Yes", Type: "Choose one" }],
-    [
-      { "CFS product ID": id, Group: "Colour", Choice: "Oak", "Display order": 1, "Price (£)": 0 },
-      { "CFS product ID": id, Group: "Colour", Choice: "White", "Display order": 2, "Price (£)": 20 },
-    ],
+    [],
+    [],
     [],
     {
       products: [
@@ -403,17 +400,20 @@ export const newProductWorkbook = () => {
           "Product type": "Chest of Drawers",
           Tags: "Bedroom",
           "Photo links": photo,
-          Collections: "Example Brand Oslo",
         },
       ],
       variants: [
         { "Product ID": id, "Size ID": 1, Name: "3 Drawer", Price: 199.99, "Compare at price": 249.99 },
         { "Product ID": id, "Size ID": 2, Name: "5 Drawer", Price: 299.99 },
       ],
-      collections: [{ Name: "Example Brand Oslo" }],
     },
   );
 };
+
+export const collectionsWorkbook = () =>
+  writeWorkbook([], [], [], {
+    collections: [{ Name: "Example Brand Oslo", Description: "Replace this with the description." }],
+  });
 
 export const sampleWorkbook = () =>
   writeWorkbook(

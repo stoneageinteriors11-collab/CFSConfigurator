@@ -1,6 +1,6 @@
 // Options import: upload a sheet, preview it, then import it into Shopify.
 import { useRef, useState } from "react";
-import { Form, useActionData, useFetcher, useLoaderData, useNavigation } from "react-router";
+import { useFetcher, useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import db from "../db.server";
 import { authenticate } from "../shopify.server";
@@ -26,7 +26,9 @@ const refused = (message) => ({
 export const action = async ({ request }) => {
   const { admin, session, sessionToken } = await authenticate.admin(request);
   const staff = staffFrom(session, sessionToken);
-  const importing = new URL(request.url).searchParams.get("intent") === "import";
+  const params = new URL(request.url).searchParams;
+  const importing = params.get("intent") === "import";
+  const only = params.get("tab") ?? undefined;
   // Refuse a very large upload before reading it into memory. The request must state its size:
   // Node's HTTP server never reads more body than the stated length, and browsers always state it
   // for a file upload.
@@ -40,13 +42,14 @@ export const action = async ({ request }) => {
     return refused("Choose an Excel (.xlsx) file first");
   // eslint-disable-next-line no-undef
   const bytes = Buffer.from(await file.arrayBuffer());
-  if (!importing) return previewImport(admin.graphql, bytes);
+  if (!importing) return previewImport(admin.graphql, bytes, { only });
   // The file is checked again in full before anything is written.
   return startImport({
     db,
     graphql: admin.graphql,
     shop: session.shop,
     bytes,
+    only,
     fileName: file.name,
     createdBy: staff.id,
     createdByName: staff.name,
@@ -59,13 +62,13 @@ const messageOf = (problem) => problem.message ?? problem;
 /** Fetches the sample through the app (so it is signed in) and saves it. */
 /**
  * Fetches a file through the app (so it is signed in) and saves it under the name the server gives.
- * Returns null, or the list of problems the server explained.
+ * Returns { errors } with the problems the server explained, or { note } about what was saved.
  */
 async function downloadFile(path) {
   const response = await fetch(path);
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    return body?.errors ?? [`Download failed (${response.status}); try again`];
+    return { errors: body?.errors ?? [`Download failed (${response.status}); try again`] };
   }
   const name = /filename="([^"]+)"/.exec(
     response.headers.get("content-disposition") ?? "",
@@ -76,21 +79,22 @@ async function downloadFile(path) {
   link.download = name ?? "cfs-options.xlsx";
   link.click();
   URL.revokeObjectURL(url);
-  return null;
+  const note = response.headers.get("x-export-note");
+  return { note: note ? decodeURIComponent(note) : null };
 }
 
 /** A button that downloads a file, showing the server's problems underneath when it refuses. */
 function useDownload() {
-  const [state, setState] = useState({ busy: false, errors: null });
+  const [state, setState] = useState({ busy: false, errors: null, note: null });
   const start = async (path) => {
-    setState({ busy: true, errors: null });
-    let errors;
+    setState({ busy: true, errors: null, note: null });
+    let result;
     try {
-      errors = await downloadFile(path);
+      result = await downloadFile(path);
     } catch {
-      errors = ["Download failed; check the connection and try again"];
+      result = { errors: ["Download failed; check the connection and try again"] };
     }
-    setState({ busy: false, errors });
+    setState({ busy: false, errors: null, note: null, ...result });
   };
   return { ...state, start };
 }
@@ -264,16 +268,35 @@ function GroupTable({ group, sizes }) {
   );
 }
 
-function NewCollections({ collections }) {
+function Changes({ changes }) {
+  return (
+    <s-unordered-list>
+      {changes.map((c, i) => (
+        <s-list-item key={i}>
+          {c.label}: {c.from || "(empty)"} → {c.to || "(empty)"}
+        </s-list-item>
+      ))}
+    </s-unordered-list>
+  );
+}
+
+function CollectionsPreview({ collections }) {
+  const status = (c) => {
+    if (!c.exists) return "will be created, not published";
+    return c.changes.length ? `${c.changes.length} change${c.changes.length === 1 ? "" : "s"}` : "no changes";
+  };
   return (
     <s-section heading={`Collections (${collections.length})`}>
-      <s-unordered-list>
+      <s-stack direction="block" gap="small">
         {collections.map((c) => (
-          <s-list-item key={c.name}>
-            {c.name}: {c.exists ? "already in the shop, left as it is" : "will be created, not published"}
-          </s-list-item>
+          <s-stack direction="block" key={c.name}>
+            <s-text>
+              {c.name}: {status(c)}
+            </s-text>
+            {c.changes.length > 0 && <Changes changes={c.changes} />}
+          </s-stack>
         ))}
-      </s-unordered-list>
+      </s-stack>
     </s-section>
   );
 }
@@ -291,14 +314,6 @@ function NewProduct({ product }) {
       </s-unordered-list>
     </s-banner>
   );
-}
-
-/** "3 products", or "3 products; 2 unchanged, skipped". */
-function changedCount(products) {
-  const changed = products.filter((p) => !p.unchanged).length;
-  const same = products.length - changed;
-  const counted = `${changed} product${changed === 1 ? "" : "s"}`;
-  return same ? `${counted}; ${same} unchanged, skipped` : counted;
 }
 
 /** Ready only when the product has no problems in the sheet and the shop could sell it. */
@@ -364,6 +379,11 @@ function ProductPreview({ product }) {
         )}
       </s-stack>
       {product.isNew && <NewProduct product={product} />}
+      {product.changes?.length > 0 && (
+        <s-banner tone="info" heading={`Will update ${product.changes.length} value${product.changes.length === 1 ? "" : "s"}`}>
+          <Changes changes={product.changes} />
+        </s-banner>
+      )}
       {product.unchanged && (
         <s-banner
           tone="info"
@@ -513,20 +533,98 @@ function ProductTabs({ products }) {
   );
 }
 
-export default function OptionsImport() {
-  const previous = useActionData();
-  const navigation = useNavigation();
-  const busy = navigation.state === "submitting";
-  // The last preview is cleared the moment a new one starts, so nothing from the old file
-  // (its tabs, its banner, its Import button) is shown beside the new one.
-  const { canWrite } = useLoaderData();
-  const result = navigation.state === "idle" ? previous : undefined;
+const TABS = [
+  {
+    id: "products",
+    label: "Products",
+    intro:
+      "Upload a Products sheet and a Variants sheet. New products are created as drafts. For a product already in the shop, changed prices and text are updated; photos are left as they are. A blank cell leaves a value as it is, and - clears it.",
+    sample: "/app/import/sample?kind=new",
+  },
+  {
+    id: "options",
+    label: "Options",
+    intro:
+      "Upload a Groups sheet and a Choices sheet, and a Sizes sheet if sizes have pictures. For every product in the file, its options become exactly what the file says.",
+    sample: "/app/import/sample",
+  },
+  {
+    id: "collections",
+    label: "Collections",
+    intro:
+      "Upload a Collections sheet. New collections take every product tagged with their name and are not published. For a collection already in the shop, its description and search text are updated.",
+    sample: "/app/import/sample?kind=collections",
+  },
+];
+
+const FIELD = { font: "inherit", padding: "6px 8px", borderRadius: "8px", border: "1px solid #8a8a8a" };
+
+function Field({ label, value, onChange, ...input }) {
+  return (
+    <label style={{ display: "grid", gap: "4px", fontSize: "13px" }}>
+      <span>{label}</span>
+      <input style={FIELD} value={value} onChange={(e) => onChange(e.target.value)} {...input} />
+    </label>
+  );
+}
+
+function DownloadResult({ errors, note }) {
+  return (
+    <>
+      <DownloadProblems errors={errors} />
+      {note && <s-banner tone="info" heading={note} />}
+    </>
+  );
+}
+
+function ExportSection({ tab }) {
+  const download = useDownload();
+  const [fields, setFields] = useState({ ids: "", brand: "", type: "", collection: "", part: "1" });
+  const set = (name) => (value) => setFields((f) => ({ ...f, [name]: value }));
+  const path = () => {
+    if (tab === "options") return `/app/import/current?ids=${encodeURIComponent(fields.ids)}`;
+    const params = new URLSearchParams(tab === "collections" ? { kind: "collections", part: fields.part } : fields);
+    return `/app/import/export?${params}`;
+  };
+  return (
+    <s-section heading="Export">
+      <s-stack direction="block" gap="base">
+        <s-paragraph>
+          {tab === "collections"
+            ? "Get the collections as they are now, ready to edit and upload above. 100 to a file."
+            : tab === "options"
+              ? "Get products' options as they are now, ready to edit and upload above (up to 100 product IDs)."
+              : "Get products as they are now, ready to edit and upload above. Give product IDs, or filter by brand, type or collection. 100 to a file."}
+        </s-paragraph>
+        {tab !== "collections" && (
+          <Field label="Product IDs" value={fields.ids} onChange={set("ids")} placeholder="146477, 69733" />
+        )}
+        {tab === "products" && (
+          <s-stack direction="inline" gap="base">
+            <Field label="Brand" value={fields.brand} onChange={set("brand")} placeholder="Rauch" />
+            <Field label="Product type" value={fields.type} onChange={set("type")} />
+            <Field label="Collection" value={fields.collection} onChange={set("collection")} />
+          </s-stack>
+        )}
+        {tab !== "options" && (
+          <Field label="Part" type="number" min="1" value={fields.part} onChange={set("part")} />
+        )}
+        <s-stack direction="inline" gap="base">
+          <s-button loading={download.busy || undefined} onClick={() => download.start(path())}>
+            Export
+          </s-button>
+        </s-stack>
+        <DownloadResult errors={download.errors} note={download.note} />
+      </s-stack>
+    </s-section>
+  );
+}
+
+function ImportPanel({ tab, canWrite }) {
   const sample = useDownload();
-  const newSample = useDownload();
-  const current = useDownload();
-  const [ids, setIds] = useState("");
   // Import re-sends the file, so only the file that was previewed may be imported.
   const fileInput = useRef(null);
+  const previewer = useFetcher();
   const importer = useFetcher();
   const [previewed, setPreviewed] = useState(null);
   const [chosen, setChosen] = useState(null);
@@ -534,17 +632,20 @@ export default function OptionsImport() {
   const [previewCount, setPreviewCount] = useState(0);
   const [startedFor, setStartedFor] = useState(null);
   const answer = startedFor === previewCount ? importer.data : undefined;
-  const signature = (file) =>
-    file ? `${file.name}|${file.size}|${file.lastModified}` : null;
+  const signature = (file) => (file ? `${file.name}|${file.size}|${file.lastModified}` : null);
+  const busy = previewer.state !== "idle";
+  // The last preview is cleared the moment a new one starts, so nothing from the old file is shown.
+  const result = busy ? undefined : previewer.data;
   const importing = importer.state !== "idle";
   const newCollections = result?.collections?.filter((c) => !c.exists).length ?? 0;
+  const changedCollections = result?.collections?.filter((c) => c.changes.length).length ?? 0;
   const productCount = result?.products.filter((p) => !p.unchanged).length ?? 0;
-  const toImport = productCount + newCollections;
+  const toImport = productCount + newCollections + changedCollections;
   const nothingNew = result?.importable && !toImport;
   const counted = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const importLabel = [
     productCount && counted(productCount, "product"),
-    newCollections && counted(newCollections, "collection"),
+    newCollections + changedCollections && counted(newCollections + changedCollections, "collection"),
   ]
     .filter(Boolean)
     .join(" and ");
@@ -555,139 +656,70 @@ export default function OptionsImport() {
     previewed !== null &&
     previewed === chosen &&
     !answer?.runId;
-  const startImporting = () => {
-    setStartedFor(previewCount);
+  const send = (fetcher, intent) => {
     const data = new FormData();
     data.set("file", fileInput.current.files[0]);
-    importer.submit(data, {
+    fetcher.submit(data, {
       method: "post",
-      action: "/app/import?intent=import",
+      action: `/app/import?tab=${tab.id}${intent}`,
       encType: "multipart/form-data",
     });
   };
+  const preview = () => {
+    if (!fileInput.current?.files[0]) return;
+    setPreviewed(signature(fileInput.current.files[0]));
+    setPreviewCount((count) => count + 1);
+    send(previewer, "");
+  };
+  const startImporting = () => {
+    setStartedFor(previewCount);
+    send(importer, "&intent=import");
+  };
 
   return (
-    <s-page heading="Import">
+    <>
       <s-section>
         <s-stack direction="block" gap="base">
-          <s-paragraph>
-            To set options, upload an Excel file with a Groups sheet and a
-            Choices sheet, and a Sizes sheet if sizes have pictures. For every
-            product in the file, its options become exactly what the file says.
-            To create new products and collections, add Products, Variants and
-            Collections sheets. Preview first: nothing in the shop changes until
-            you press Import.
-          </s-paragraph>
+          <s-paragraph>{tab.intro} Preview first: nothing in the shop changes until you press Import.</s-paragraph>
           <s-stack direction="inline" gap="base">
-            <s-button
-              loading={sample.busy || undefined}
-              onClick={() => sample.start("/app/import/sample")}
-            >
-              Download options sample
-            </s-button>
-            <s-button
-              loading={newSample.busy || undefined}
-              onClick={() => newSample.start("/app/import/sample?kind=new")}
-            >
-              Download new product sample
+            <s-button loading={sample.busy || undefined} onClick={() => sample.start(tab.sample)}>
+              Download sample
             </s-button>
           </s-stack>
-          <DownloadProblems errors={sample.errors ?? newSample.errors} />
-          <Form
-            method="post"
-            encType="multipart/form-data"
-            onSubmit={() => {
-              setPreviewed(signature(fileInput.current?.files[0]));
-              setPreviewCount((count) => count + 1);
-            }}
-          >
-            <s-stack direction="inline" gap="base">
-              <input
-                ref={fileInput}
-                type="file"
-                name="file"
-                accept=".xlsx"
-                aria-label="Option sheet (.xlsx)"
-                onChange={(event) =>
-                  setChosen(signature(event.target.files[0]))
-                }
-              />
-              <s-button
-                type="submit"
-                variant="primary"
-                loading={busy || undefined}
-              >
-                Preview
-              </s-button>
-            </s-stack>
-          </Form>
+          <DownloadProblems errors={sample.errors} />
+          <s-stack direction="inline" gap="base">
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".xlsx"
+              aria-label={`${tab.label} sheet (.xlsx)`}
+              onChange={(event) => setChosen(signature(event.target.files[0]))}
+            />
+            <s-button variant="primary" loading={busy || undefined} onClick={preview}>
+              Preview
+            </s-button>
+          </s-stack>
         </s-stack>
       </s-section>
 
-      <s-section heading="Download current options">
-        <s-stack direction="block" gap="base">
-          <s-paragraph>
-            Get a sheet of products&apos; options as they are now, ready to edit
-            and upload above. Nothing is changed.
-          </s-paragraph>
-          <label style={{ display: "grid", gap: "4px", fontSize: "13px" }}>
-            <span>CFS product IDs</span>
-            <textarea
-              value={ids}
-              onChange={(event) => setIds(event.target.value)}
-              rows={3}
-              placeholder="146477, 69733"
-              style={{
-                font: "inherit",
-                padding: "6px 8px",
-                borderRadius: "8px",
-                border: "1px solid #8a8a8a",
-              }}
-            />
-            <span style={{ color: "#616161" }}>
-              One or more, separated by commas, spaces or new lines (up to 100)
-            </span>
-          </label>
-          <s-stack direction="inline" gap="base">
-            <s-button
-              loading={current.busy || undefined}
-              onClick={() =>
-                current.start(
-                  `/app/import/current?ids=${encodeURIComponent(ids)}`,
-                )
-              }
-            >
-              Download current options
-            </s-button>
-          </s-stack>
-          <DownloadProblems errors={current.errors} />
-        </s-stack>
-      </s-section>
+      <ExportSection tab={tab.id} />
 
       {result && (
         <s-section>
           {nothingNew ? (
-            <s-banner
-              tone="info"
-              heading="Nothing to import: the sheet matches the store"
-            />
+            <s-banner tone="info" heading="Nothing to import: the sheet matches the store" />
           ) : result.importable ? (
-            <s-banner
-              tone="success"
-              heading={`Ready to import: ${result.products.length ? changedCount(result.products) : importLabel}`}
-            >
-              Every row is correct and every product would be ready to sell.
+            <s-banner tone="success" heading={`Ready to import: ${importLabel}`}>
+              Every row is correct.
               {canImport ? (
                 <s-stack direction="block" gap="base">
                   <s-text>
-                    Import writes to Shopify now. Options of existing products are
-                    backed up first, and Import history can restore them.
+                    Import writes to Shopify now.{" "}
+                    {tab.id === "options"
+                      ? "Each product is backed up first, and Import history can restore it."
+                      : "Updates cannot be undone from here, so export first to keep a copy of the old values."}
                   </s-text>
-                  <s-button
-                    variant="primary"
-                    loading={importing || undefined}
-                    onClick={startImporting}
-                  >
+                  <s-button variant="primary" loading={importing || undefined} onClick={startImporting}>
                     Import {importLabel}
                   </s-button>
                 </s-stack>
@@ -702,10 +734,7 @@ export default function OptionsImport() {
               )}
             </s-banner>
           ) : (
-            <s-banner
-              tone="critical"
-              heading="Not ready: fix the problems below. Nothing has been changed."
-            />
+            <s-banner tone="critical" heading="Not ready: fix the problems below. Nothing has been changed." />
           )}
         </s-section>
       )}
@@ -725,16 +754,32 @@ export default function OptionsImport() {
           <RunProgress runId={answer.runId} />
         </s-section>
       )}
-      {result?.collections?.length > 0 && <NewCollections collections={result.collections} />}
-      {result && result.errors.length > 0 && (
-        <Problems errors={result.errors} />
-      )}
+      {result?.collections?.length > 0 && <CollectionsPreview collections={result.collections} />}
+      {result && result.errors.length > 0 && <Problems errors={result.errors} />}
       {result && result.products.length > 0 && (
-        <ProductTabs
-          key={result.products.map((p) => p.cfsProductId).join()}
-          products={result.products}
-        />
+        <ProductTabs key={result.products.map((p) => p.cfsProductId).join()} products={result.products} />
       )}
+    </>
+  );
+}
+
+export default function ImportPage() {
+  const { canWrite } = useLoaderData();
+  const [tabId, setTab] = useState("products");
+  const tab = TABS.find((t) => t.id === tabId);
+  return (
+    <s-page heading="Import and export">
+      <s-section>
+        <s-stack direction="inline" gap="small-200">
+          {TABS.map((t) => (
+            <s-button key={t.id} variant={t.id === tabId ? "primary" : "secondary"} onClick={() => setTab(t.id)}>
+              {t.label}
+            </s-button>
+          ))}
+        </s-stack>
+      </s-section>
+      {/* A new panel per tab, so one tab's file and preview never show under another. */}
+      <ImportPanel key={tab.id} tab={tab} canWrite={canWrite} />
     </s-page>
   );
 }

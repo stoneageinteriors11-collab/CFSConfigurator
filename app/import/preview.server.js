@@ -1,6 +1,8 @@
 // Reads an uploaded option sheet, checks every row against the real Shopify products and shows
 // what each product would look like. Read only: nothing in Shopify is changed.
-import { asShopifyProduct, checkCatalog } from "./catalog.js";
+import { asShopifyProduct, checkCatalog, newProductProblems } from "./catalog.js";
+import { loadProductDetail } from "./details.server.js";
+import { productDiff } from "./update.js";
 import { planCollections } from "./catalog.server.js";
 import { checkProduct } from "../pricing/product-check.server.js";
 import { resolveAssignment } from "../pricing/quote.server.js";
@@ -16,6 +18,13 @@ import { readWorkbook } from "./spreadsheet.server.js";
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 // Each product costs a few Shopify reads, made one at a time.
 const MAX_PRODUCTS = 100;
+
+// Each tab of the Import page reads only its own sheets.
+const TABS = {
+  products: ["products", "variants"],
+  options: ["groups", "choices", "sizes"],
+  collections: ["collections"],
+};
 
 const refused = (message) => ({
   importable: false,
@@ -61,7 +70,7 @@ function groupsPreview(product, sheetGroups) {
  * the sheet would change: { cfsProductId, productId, title, current, product }, with the
  * product as loaded from Shopify and as built from the sheet.
  */
-export async function prepareImport(graphql, bytes, { inspect } = {}) {
+export async function prepareImport(graphql, bytes, { inspect, only } = {}) {
   const nothing = (preview) => ({ preview, plans: [] });
   if (bytes.length > MAX_FILE_BYTES)
     return nothing(refused("The file is larger than 5 MB"));
@@ -69,6 +78,13 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
   const sheet = await readWorkbook(bytes);
   if (sheet.errors.length)
     return nothing({ importable: false, errors: sheet.errors, products: [] });
+  if (TABS[only]) {
+    const other = Object.entries(TABS).find(([tab, keys]) => tab !== only && keys.some((key) => sheet[key].length));
+    if (other) {
+      const name = other[0][0].toUpperCase() + other[0].slice(1);
+      return nothing(refused(`This file has sheets for the ${name} tab; upload it there`));
+    }
+  }
   if (![sheet.groups, sheet.choices, sheet.products, sheet.collections].some((rows) => rows.length))
     return nothing(refused("The file has no rows to import"));
   const catalog = checkCatalog(sheet);
@@ -119,9 +135,9 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
   for (const [id, product] of catalog.products) {
     if (!found.get(id)?.missing) continue;
     creating.add(id);
-    if (!product.variants.length)
-      errors.push({ sheet: "Products", row: product.row, product: id, message: "A new product needs at least one row on the Variants sheet" });
-    else found.set(id, { product: asShopifyProduct(product) });
+    const problems = newProductProblems(product);
+    errors.push(...problems);
+    if (!problems.length) found.set(id, { product: asShopifyProduct(product) });
   }
   const collections = await planCollections(
     graphql,
@@ -132,7 +148,7 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
 
   // Every photo and collection picture link must load before anything is created.
   const links = [
-    ...[...creating].flatMap((id) => catalog.products.get(id).photos.map((url) => ({ url, sheet: "Products", row: catalog.products.get(id).row, product: id }))),
+    ...[...creating].flatMap((id) => catalog.products.get(id).photos.filter((u) => u.startsWith("https://")).map((url) => ({ url, sheet: "Products", row: catalog.products.get(id).row, product: id }))),
     ...[...collections.collections.values()]
       .filter((c) => !c.exists && c.definition.picture)
       .map((c) => ({ url: c.definition.picture, sheet: "Collections", row: c.definition.row })),
@@ -166,6 +182,7 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
       isNew: creating.has(id),
       variants: creating.has(id) ? catalog.products.get(id).variants : [],
       photos: creating.has(id) ? catalog.products.get(id).photos.length : 0,
+      changes: [],
       unchanged: false,
     };
     products.push(entry);
@@ -183,6 +200,16 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
     const current = lookup.product;
     entry.title = current.title;
     entry.productId = current.productId;
+    // A product already in the shop: what its Products and Variants rows would change.
+    if (!entry.isNew && catalog.products.has(id)) {
+      const detail = await loadProductDetail(graphql, current.productId);
+      const diff = detail ? productDiff(catalog.products.get(id), detail) : null;
+      if (!diff) errors.push({ sheet: null, row: null, product: id, message: "Shopify could not be read for this product just now; try again" });
+      else {
+        entry.changes = diff.changes;
+        errors.push(...diff.problems.map((message) => ({ sheet: "Products", row: null, product: id, message })));
+      }
+    }
     if (!rows.has(id)) {
       // No options in the file: a new ordinary product, or one already in the shop.
       entry.check = { ready: true, problems: [], fromCents: null };
@@ -244,14 +271,27 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
   }
   // Collections are made first, so tagged products join them as they are created.
   const plans = [...collections.collections.values()]
-    .filter((c) => !c.exists)
-    .map((c) => ({ cfsProductId: `Collection: ${c.name}`, productId: null, title: c.name, collection: c.definition }));
+    .filter((c) => !c.exists || c.update)
+    .map((c) => ({
+      cfsProductId: `Collection: ${c.name}`,
+      productId: null,
+      title: c.name,
+      ...(c.exists ? { collectionUpdate: c.update } : { collection: c.definition }),
+    }));
   for (const entry of products) {
     entry.problems = errors.filter((e) => e.product === entry.cfsProductId);
     const built = builtOf.get(entry.cfsProductId);
     if (!built || entry.problems.length || !entry.check?.ready) continue;
-    entry.unchanged =
-      !entry.isNew && !built.pictures.length && (!built.product || sameProduct(built.current, built.product));
+    const sameOptions = !built.pictures.length && (!built.product || sameProduct(built.current, built.product));
+    entry.unchanged = !entry.isNew && !entry.changes.length && sameOptions;
+    if (entry.changes.length) {
+      plans.push({
+        cfsProductId: entry.cfsProductId,
+        productId: entry.productId,
+        title: entry.title,
+        update: catalog.products.get(entry.cfsProductId),
+      });
+    }
     if (entry.isNew) {
       const product = catalog.products.get(entry.cfsProductId);
       const named = product.collections.map((n) => collections.collections.get(n.toLowerCase())).filter(Boolean);
@@ -266,7 +306,7 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
         },
         options: built.product ? { ...rows.get(entry.cfsProductId), sizePictures: built.sizePictures } : null,
       });
-    } else if (!entry.unchanged) {
+    } else if (!sameOptions) {
       plans.push({
         cfsProductId: entry.cfsProductId,
         productId: entry.productId,
@@ -285,13 +325,17 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
       importable,
       errors,
       products,
-      collections: [...collections.collections.values()].map(({ name, exists }) => ({ name, exists })),
+      collections: [...collections.collections.values()].map(({ name, exists, update }) => ({
+        name,
+        exists,
+        changes: update?.changes ?? [],
+      })),
     },
     plans: importable ? plans : [],
   };
 }
 
 /** What the page shows: prepareImport's preview, without the built data. */
-export async function previewImport(graphql, bytes) {
-  return (await prepareImport(graphql, bytes)).preview;
+export async function previewImport(graphql, bytes, options) {
+  return (await prepareImport(graphql, bytes, options)).preview;
 }
