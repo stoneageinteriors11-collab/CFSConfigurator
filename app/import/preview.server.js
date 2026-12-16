@@ -1,5 +1,7 @@
 // Reads an uploaded option sheet, checks every row against the real Shopify products and shows
 // what each product would look like. Read only: nothing in Shopify is changed.
+import { asShopifyProduct, checkCatalog } from "./catalog.js";
+import { planCollections } from "./catalog.server.js";
 import { checkProduct } from "../pricing/product-check.server.js";
 import { resolveAssignment } from "../pricing/quote.server.js";
 import { buildProduct } from "./build-product.js";
@@ -67,8 +69,9 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
   const sheet = await readWorkbook(bytes);
   if (sheet.errors.length)
     return nothing({ importable: false, errors: sheet.errors, products: [] });
-  if (!sheet.groups.length && !sheet.choices.length)
+  if (![sheet.groups, sheet.choices, sheet.products, sheet.collections].some((rows) => rows.length))
     return nothing(refused("The file has no rows to import"));
+  const catalog = checkCatalog(sheet);
 
   const { products: rows, errors: rowErrors } = checkRows(sheet);
   // Every row problem is tagged with its product, so each product's tab can list its own problems.
@@ -85,13 +88,13 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
     return product ? { ...e, product } : e;
   });
 
-  // Every product in the sheet, in the order of its first row, Groups sheet first.
+  errors.push(...catalog.errors);
+  // Every product in the file, in the order of its first row: Products sheet, then Groups.
   const ids = [
-    ...new Set(
-      [...sheet.groups, ...sheet.choices].map(
-        (r) => r.values["CFS product ID"],
-      ),
-    ),
+    ...new Set([
+      ...catalog.products.keys(),
+      ...[...sheet.groups, ...sheet.choices].map((r) => r.values["CFS product ID"]),
+    ]),
   ].filter(Boolean);
   if (ids.length > MAX_PRODUCTS) {
     return nothing(
@@ -109,8 +112,39 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
 
   const found = await findProducts(
     graphql,
-    ids.filter((id) => rows.has(id)),
+    ids.filter((id) => rows.has(id) || catalog.products.has(id)),
   );
+  // Products on the Products sheet that are not in the shop yet will be created.
+  const creating = new Set();
+  for (const [id, product] of catalog.products) {
+    if (!found.get(id)?.missing) continue;
+    creating.add(id);
+    if (!product.variants.length)
+      errors.push({ sheet: "Products", row: product.row, product: id, message: "A new product needs at least one row on the Variants sheet" });
+    else found.set(id, { product: asShopifyProduct(product) });
+  }
+  const collections = await planCollections(
+    graphql,
+    catalog.collections,
+    [...creating].flatMap((id) => catalog.products.get(id).collections),
+  );
+  errors.push(...collections.errors.map((message) => ({ sheet: null, row: null, message })));
+
+  // Every photo and collection picture link must load before anything is created.
+  const links = [
+    ...[...creating].flatMap((id) => catalog.products.get(id).photos.map((url) => ({ url, sheet: "Products", row: catalog.products.get(id).row, product: id }))),
+    ...[...collections.collections.values()]
+      .filter((c) => !c.exists && c.definition.picture)
+      .map((c) => ({ url: c.definition.picture, sheet: "Collections", row: c.definition.row })),
+  ];
+  if (links.length > MAX_SIZE_ROWS) return nothing(refused(`The file has more than ${MAX_SIZE_ROWS} picture links; split it`));
+  if (links.length) {
+    const results = await check(links.map((l) => l.url));
+    for (const { url, ...where } of links) {
+      const { error } = results.get(url);
+      if (error) errors.push({ ...where, message: `Picture not usable: ${error}` });
+    }
+  }
 
   // Entries of the products in this sheet are about to be replaced, so they never count as "other".
   const sheetProductIds = [...found.values()]
@@ -129,6 +163,9 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
       removed: [],
       warnings: [],
       pictures: [],
+      isNew: creating.has(id),
+      variants: creating.has(id) ? catalog.products.get(id).variants : [],
+      photos: creating.has(id) ? catalog.products.get(id).photos.length : 0,
       unchanged: false,
     };
     products.push(entry);
@@ -146,6 +183,12 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
     const current = lookup.product;
     entry.title = current.title;
     entry.productId = current.productId;
+    if (!rows.has(id)) {
+      // No options in the file: a new ordinary product, or one already in the shop.
+      entry.check = { ready: true, problems: [], fromCents: null };
+      builtOf.set(id, { current, product: null, pictures: [] });
+      continue;
+    }
     const { groups, choices } = rows.get(id);
     const built = buildProduct({ cfsProductId: id, groups, choices }, current);
     errors.push(...built.errors.map((e) => ({ ...e, product: id })));
@@ -158,7 +201,7 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
     });
     errors.push(...planned.errors);
     entry.pictures = planned.pictures;
-    builtOf.set(id, { current, product: built.product, pictures: planned.add });
+    builtOf.set(id, { current, product: built.product, pictures: planned.add, sizePictures: planned.pictures });
 
     const keptIds = new Set(built.product.options.map((o) => o.cfsId));
     const { ready, problems, fromCents } = checkProduct(built.product);
@@ -179,12 +222,12 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
   // Shared-option checks come after every product is built, so their searches run together.
   await warmSharedOptions(
     graphql,
-    [...builtOf.values()].map((b) => b.product.options),
+    [...builtOf.values()].filter((b) => b.product).map((b) => b.product.options),
     { cache: sharedCache },
   );
   for (const entry of products) {
     const built = builtOf.get(entry.cfsProductId);
-    if (!built) continue;
+    if (!built?.product) continue;
     const shared = await checkSharedOptions(graphql, built.product.options, {
       exceptProductIds: sheetProductIds,
       cache: sharedCache,
@@ -199,13 +242,31 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
       })),
     );
   }
-  const plans = [];
+  // Collections are made first, so tagged products join them as they are created.
+  const plans = [...collections.collections.values()]
+    .filter((c) => !c.exists)
+    .map((c) => ({ cfsProductId: `Collection: ${c.name}`, productId: null, title: c.name, collection: c.definition }));
   for (const entry of products) {
     entry.problems = errors.filter((e) => e.product === entry.cfsProductId);
     const built = builtOf.get(entry.cfsProductId);
     if (!built || entry.problems.length || !entry.check?.ready) continue;
-    entry.unchanged = !built.pictures.length && sameProduct(built.current, built.product);
-    if (!entry.unchanged) {
+    entry.unchanged =
+      !entry.isNew && !built.pictures.length && (!built.product || sameProduct(built.current, built.product));
+    if (entry.isNew) {
+      const product = catalog.products.get(entry.cfsProductId);
+      const named = product.collections.map((n) => collections.collections.get(n.toLowerCase())).filter(Boolean);
+      plans.push({
+        cfsProductId: entry.cfsProductId,
+        productId: null,
+        title: entry.title,
+        create: {
+          product,
+          tags: named.filter((c) => c.tag).map((c) => c.tag),
+          addTo: named.filter((c) => c.id),
+        },
+        options: built.product ? { ...rows.get(entry.cfsProductId), sizePictures: built.sizePictures } : null,
+      });
+    } else if (!entry.unchanged) {
       plans.push({
         cfsProductId: entry.cfsProductId,
         productId: entry.productId,
@@ -217,10 +278,15 @@ export async function prepareImport(graphql, bytes, { inspect } = {}) {
 
   const importable =
     errors.length === 0 &&
-    products.length > 0 &&
+    (products.length > 0 || collections.collections.size > 0) &&
     products.every((p) => p.check?.ready);
   return {
-    preview: { importable, errors, products },
+    preview: {
+      importable,
+      errors,
+      products,
+      collections: [...collections.collections.values()].map(({ name, exists }) => ({ name, exists })),
+    },
     plans: importable ? plans : [],
   };
 }

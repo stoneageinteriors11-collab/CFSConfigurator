@@ -102,7 +102,8 @@ export async function planSizePictures(graphql, { cfsProductId, rows, built, che
   }
 
   const wanted = pictures.filter((p) => p.gallery);
-  if (wanted.length) {
+  // A product not created yet has no pictures to keep.
+  if (wanted.length && !built.productId.startsWith("new:")) {
     const data = await callShopify(graphql, MEDIA_QUERY, { id: built.productId });
     const has = new Set(
       (data.product?.variants.nodes ?? []).filter((v) => v.media?.nodes.length).map((v) => v.id),

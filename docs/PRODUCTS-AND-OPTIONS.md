@@ -158,7 +158,9 @@ files were received on 16 December 2026:
   from the CFS files for chosen product IDs, and lists what it cannot convert:
   `node tools/cfs-converter/run.js <data folder> <new output folder> --ids 35210,87792`
   (`--all` for the whole catalogue, `--prices regular` to leave out the CFS sale).
-- Not built yet: product upload inside the app, and copying size drawings into Shopify. Until that copy is made, drawings load from the
+- Built: product upload on the app's Import page. `Products`, `Variants` and `Collections`
+  sheets create draft products and unpublished automatic collections (by tag), then set options.
+- Not built yet: the converter inside the app, and copying size drawings into Shopify. Until that copy is made, drawings load from the
   old CFS site and would stop showing if it closed.
 
 ## Where to look in the code

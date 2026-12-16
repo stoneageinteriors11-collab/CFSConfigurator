@@ -1,17 +1,17 @@
 # Graph Report - cfs-configurator  (2026-12-16)
 
 ## Corpus Check
-- 165 files · ~117,242 words
+- 166 files · ~118,572 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 14 file(s) not represented in the graph (top: (none) 8, .toml 3, .css 1)
 
 ## Summary
-- 1106 nodes · 2280 edges · 76 communities (66 shown, 10 thin omitted)
+- 1123 nodes · 2296 edges · 55 communities (50 shown, 5 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 83 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `66419124`
+- Built from commit: `b3567e3f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -26,12 +26,12 @@
 - TypeScript Editor Config
 - NPM Scripts
 - PNPM Build Allowlist
-- shared-options.server.js
+- preview.server.js
 - lib.js
 - Cursor MCP Config
 - Claude MCP Config
 - shopify-writes.server.js
-- preview.server.js
+- CFS configurator: products and options
 - staff.quote.jsx
 - exportRows
 - shopify.server.js
@@ -41,12 +41,12 @@
 - @react-router/dev
 - import-run.test.js
 - devDependencies
-- picture-check.test.js
+- app.orders._index.jsx
 - overrides
-- check-basket.test.js
+- accessories-flow.test.js
 - start-checkout.server.js
 - CFS configurator MVP: acceptance report
-- EncryptedSessionStorage
+- app.products.jsx
 - app.import.jsx
 - Option importer stage 3: write and restore. Design
 - basket-request.server.js
@@ -58,38 +58,17 @@
 - Shopify CLI
 - app/shopify.server.ts shopify const
 - quote.server.js
-- loadConfigurableProduct
-- Review Focus
+- graphql-config@^5.1.1
+- @types/node@^22.18.8
 - react-router
-- entry.server.jsx
-- product-check.server.js
-- app.import_.history.jsx
 - @shopify/shopify-app-react-router
-- check-rows.js
-- sampleWorkbook
-- costs.test.js
 - app.orders.$id.jsx
-- basket-request.test.js
 - Urban Deco setup
-- quote-fargo.test.js
-- build-product.test.js
-- exportRows
 - ref_node_assert
 - start-import.test.js
-- background.server.js
-- write-product.test.js
-- quote-accessories.test.js
-- eslint-plugin-react-hooks@^4.6.2
 - .graphqlrc.js
-- @typescript-eslint/eslint-plugin@^6.21.0
 - Size pictures: keep drawings out of the product gallery
-- size-pictures.test.js
-- quote.test.js
-- preview.test.js
 - current-options.test.js
-- eslint-plugin-jsx-a11y@^6.10.2
-- @shopify/polaris-types@^2.0.0
-- @types/react@^18.3.25
 - @types/react-dom@^18.3.7
 
 ## God Nodes (most connected - your core abstractions)
@@ -99,22 +78,22 @@
 4. `prepareImport()` - 24 edges
 5. `quoteConfiguration()` - 20 edges
 6. `authenticate` - 20 edges
-7. `scripts` - 18 edges
-8. `checkProduct()` - 18 edges
-9. `Option importer: design` - 18 edges
-10. `compilerOptions` - 18 edges
+7. `checkProduct()` - 18 edges
+8. `Option importer: design` - 18 edges
+9. `compilerOptions` - 18 edges
+10. `scripts` - 18 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Task 3: Check shared options against live products` --references--> `prepareImport()`  [INFERRED]
   docs/superpowers/plans/2026-11-12-option-importer-write.md → app/import/preview.server.js
-- `Task 1: Read entry IDs and option codes from Shopify` --references--> `fakeShop()`  [INFERRED]
-  docs/superpowers/plans/2026-11-12-option-importer-write.md → test/import/fake-shop.js
 - `Task 2: Check and type each row` --references--> `checkRows()`  [INFERRED]
   docs/superpowers/plans/2026-11-12-option-importer-preview.md → app/import/check-rows.js
-- `Task 7: Import button, progress and history` --references--> `beginRun()`  [INFERRED]
-  docs/superpowers/plans/2026-11-12-option-importer-write.md → app/import/import-run.server.js
-- `Task 7: Import button, progress and history` --references--> `runView()`  [INFERRED]
-  docs/superpowers/plans/2026-11-12-option-importer-write.md → app/import/import-run.server.js
+- `Task 1: Read entry IDs and option codes from Shopify` --references--> `fakeShop()`  [INFERRED]
+  docs/superpowers/plans/2026-11-12-option-importer-write.md → test/import/fake-shop.js
+- `Task 6: Import runs, backups and restore` --references--> `checkSharedOptions()`  [INFERRED]
+  docs/superpowers/plans/2026-11-12-option-importer-write.md → app/import/shared-options.server.js
+- `Task 7: Import button, progress and history` --references--> `prepareImport()`  [INFERRED]
+  docs/superpowers/plans/2026-11-12-option-importer-write.md → app/import/preview.server.js
 
 ## Import Cycles
 - None detected.
@@ -124,23 +103,23 @@
 - **Production hosting options** — readme_google_cloud_run_deployment, readme_fly_io_deployment, readme_render_deployment, readme_manual_deployment_guide [EXTRACTED 1.00]
 - **Webhook subscription pitfalls and remedy** — readme_app_specific_webhooks, readme_afterauth_shop_specific_webhooks, readme_admin_created_webhook_hmac_failure, readme_cli_webhook_admin_undefined [INFERRED 0.85]
 
-## Communities (76 total, 10 thin omitted)
+## Communities (55 total, 5 thin omitted)
 
 ### Community 0 - "package.json"
-Cohesion: 0.15
-Nodes (12): author, eslint-plugin-react@^7.37.5, engines, node, name, private, resolutions, qs (+4 more)
+Cohesion: 0.13
+Nodes (14): author, eslint@^8.57.1, @types/eslint@^9.6.1, engines, node, name, private, resolutions (+6 more)
 
 ### Community 1 - "Shopify App Template - React Router README"
 Cohesion: 0.15
 Nodes (14): Shopify AI Toolkit, Shopify app development agent guide, Shopify Dev MCP added to template, CLAUDE.md agent instructions, app/routes/app._index.tsx example route, Fly.io deployment, Google Cloud Run deployment, .graphqlrc.ts GraphQL hints config (+6 more)
 
 ### Community 2 - "recover-orders.test.js"
-Cohesion: 0.13
-Nodes (14): copyStatus(), orderIdOf(), updateOrderStatus(), CHANGED_ORDERS_QUERY, handleOrder(), PAID_STATUSES, recoverOrders(), action() (+6 more)
+Cohesion: 0.12
+Nodes (16): copyStatus(), orderIdOf(), updateOrderStatus(), CHANGED_ORDERS_QUERY, handleOrder(), PAID_STATUSES, recoverOrders(), recoverAllShops() (+8 more)
 
 ### Community 3 - "Server Rendering Runtime"
-Cohesion: 0.09
-Nodes (22): dependencies, isbot@^5.1.31, prisma@^6.16.3, @prisma/client@^6.16.3, react-dom@^18.3.1, @react-router/fs-routes@7.18.2, @react-router/node@7.18.2, @react-router/serve@7.18.2 (+14 more)
+Cohesion: 0.08
+Nodes (25): dependencies, exceljs@4.4.0, isbot@^5.1.31, prisma@^6.16.3, @prisma/client@^6.16.3, react@^18.3.1, react-dom@^18.3.1, @react-router/fs-routes@7.18.2 (+17 more)
 
 ### Community 4 - "choices-request.test.js"
 Cohesion: 0.14
@@ -166,9 +145,9 @@ Nodes (18): scripts, build, config:link, config:use, deploy, dev, docker-start, 
 Cohesion: 0.20
 Nodes (9): allowBuilds, esbuild, @parcel/watcher, prisma, @prisma/client, @prisma/engines, unrs-resolver, packages (+1 more)
 
-### Community 10 - "shared-options.server.js"
-Cohesion: 0.17
-Nodes (16): checkSharedOptions(), detailsOf(), LIVE_OPTIONS_QUERY, numberOf(), outside(), productList(), queriesFor(), quoted() (+8 more)
+### Community 10 - "preview.server.js"
+Cohesion: 0.05
+Nodes (54): checkChoice(), checkGroup(), checkRows(), parseSizePrices(), productId(), rowChecker(), TYPES, cents() (+46 more)
 
 ### Community 11 - "lib.js"
 Cohesion: 0.17
@@ -183,20 +162,20 @@ Cohesion: 0.50
 Nodes (3): npx, @shopify/dev-mcp, shopify-dev-mcp
 
 ### Community 14 - "shopify-writes.server.js"
-Cohesion: 0.13
-Nodes (21): cleanupRun(), callShopify(), CREATE_ENTRY_MUTATION, createEntries(), DELETE_ENTRY_MUTATION, deleteEntries(), ENTRY_BY_HANDLE_QUERY, ENTRY_LISTED_QUERY (+13 more)
+Cohesion: 0.07
+Nodes (40): cleanupRun(), callShopify(), CREATE_ENTRY_MUTATION, createEntries(), DELETE_ENTRY_MUTATION, deleteEntries(), ENTRY_BY_HANDLE_QUERY, ENTRY_LISTED_QUERY (+32 more)
 
-### Community 16 - "preview.server.js"
-Cohesion: 0.25
-Nodes (12): groupsPreview(), prepareImport(), previewImport(), refused(), comparable(), sameProduct(), MAX_SIZE_ROWS, pictureChecker() (+4 more)
+### Community 16 - "CFS configurator: products and options"
+Cohesion: 0.12
+Nodes (16): Adding a product, CFS configurator: products and options, Changing and restoring options, Checks that stop an import, How one product is made up, Moving the CFS catalogue, Pictures, Sheet "Choices": one row for each choice (+8 more)
 
 ### Community 17 - "staff.quote.jsx"
-Cohesion: 0.12
-Nodes (24): loader(), loader(), action(), graphqlForShop(), staffReply(), unknownShop(), staffGuard(), unauthorized() (+16 more)
+Cohesion: 0.08
+Nodes (28): decrypt(), encrypt(), EncryptedSessionStorage, parseKey(), loader(), loader(), action(), graphqlForShop() (+20 more)
 
 ### Community 18 - "exportRows"
-Cohesion: 0.24
-Nodes (14): currentOptionsWorkbook(), londonDate(), parseProductIds(), sheetValues(), findProducts(), writeWorkbook(), loader(), Global Constraints (+6 more)
+Cohesion: 0.15
+Nodes (18): costsOf(), exportRows(), priceColumns(), sheetValues(), sizeList(), TYPE_NAMES, writeWorkbook(), Global Constraints (+10 more)
 
 ### Community 19 - "shopify.server.js"
 Cohesion: 0.13
@@ -207,60 +186,60 @@ Cohesion: 0.33
 Nodes (5): 1. What kinds of promotion do you run?, 2. For each one, tell us, 3. Cases that need a clear rule, Promotion questions for the CFS team, Why we ask
 
 ### Community 21 - "spreadsheet.server.js"
-Cohesion: 0.16
-Nodes (15): CellProblem, cellText(), CHOICE_COLUMNS, GROUP_COLUMNS, normalise(), OPTIONAL_COLUMNS, readSheet(), readWorkbook() (+7 more)
+Cohesion: 0.10
+Nodes (25): asValues(), CellProblem, cellText(), CHOICE_COLUMNS, GROUP_COLUMNS, normalise(), OPTIONAL_COLUMNS, readSheet() (+17 more)
 
 ### Community 22 - "buildProduct"
-Cohesion: 0.33
-Nodes (11): assignmentsFor(), buildProduct(), checkChoices(), checkGroups(), checkRequiredGroups(), choiceIdFor(), costsFor(), hasCost() (+3 more)
+Cohesion: 0.14
+Nodes (18): assignmentsFor(), buildProduct(), checkChoices(), checkGroups(), checkRequiredGroups(), choiceIdFor(), costsFor(), hasCost() (+10 more)
 
 ### Community 23 - "@react-router/dev"
 Cohesion: 0.29
 Nodes (6): @react-router/dev@7.18.2, vite-tsconfig-paths@^5.1.4, vite@^6.3.6, @react-router/dev, vite, vite-tsconfig-paths
 
 ### Community 24 - "import-run.test.js"
-Cohesion: 0.21
-Nodes (20): beginRun(), hasOptionsToRestore(), messageFor(), optionKey(), runPlans(), startRestore(), unchangedSince(), withRestorable() (+12 more)
+Cohesion: 0.19
+Nodes (13): fakeStore(), begin(), clean(), fakeDatabase(), load(), noSleep(), run(), setup() (+5 more)
 
 ### Community 25 - "devDependencies"
-Cohesion: 0.10
-Nodes (21): devDependencies, eslint@^8.57.1, eslint-import-resolver-typescript@^3.10.1, eslint-plugin-import@^2.32.0, graphql-config@^5.1.1, prettier@^3.6.2, @shopify/api-codegen-preset@^1.2.0, @types/eslint@^9.6.1 (+13 more)
+Cohesion: 0.09
+Nodes (23): devDependencies, eslint-import-resolver-typescript@^3.10.1, eslint-plugin-import@^2.32.0, eslint-plugin-jsx-a11y@^6.10.2, eslint-plugin-react@^7.37.5, eslint-plugin-react-hooks@^4.6.2, prettier@^3.6.2, @shopify/polaris-types@^2.0.0 (+15 more)
 
-### Community 26 - "picture-check.test.js"
-Cohesion: 0.17
-Nodes (10): checkedUrl(), downloadPicture(), isDrawing(), isPublicAddress(), PRIVATE, inspectUrl(), sharp@0.35.6, sharp (+2 more)
+### Community 26 - "app.orders._index.jsx"
+Cohesion: 0.33
+Nodes (8): countNeedingAttention(), listOrders(), NEEDS_ATTENTION, PAGE_SIZE, pageOf(), viewOf(), loader(), pageUrl()
 
 ### Community 27 - "overrides"
 Cohesion: 0.40
 Nodes (5): overrides, p-map, qs, pnpm, overrides
 
-### Community 28 - "check-basket.test.js"
-Cohesion: 0.18
-Nodes (14): checkBasket(), checkLine(), loadProducts(), quantityByVariant(), stockIsLimited(), priceProduct(), selectionRequest(), check() (+6 more)
+### Community 28 - "accessories-flow.test.js"
+Cohesion: 0.08
+Nodes (30): checkBasket(), checkLine(), loadProducts(), quantityByVariant(), stockIsLimited(), handleQuoteRequest(), isPlainObject(), matches() (+22 more)
 
 ### Community 29 - "start-checkout.server.js"
-Cohesion: 0.07
-Nodes (40): removePaidLines(), attemptTag(), createDraft(), draftInput(), draftLine(), findDraft(), finishAttempt(), lineAttributes() (+32 more)
+Cohesion: 0.06
+Nodes (42): removePaidLines(), attemptTag(), createDraft(), draftInput(), draftLine(), findDraft(), finishAttempt(), lineAttributes() (+34 more)
 
 ### Community 30 - "CFS configurator MVP: acceptance report"
 Cohesion: 0.06
 Nodes (29): 1. Identifiers and breakdowns: Pass, 2. Basket cases: Pass, 3. Shopify discounts: Pass for percentage discounts, 4. Stock and duplicates: Pass, 5. Saved order record: Pass, two fields missing, 6. Price bypass, shipping and VAT, payment methods: Open, CFS configurator MVP: acceptance report, Evidence orders (+21 more)
 
-### Community 31 - "EncryptedSessionStorage"
-Cohesion: 0.20
-Nodes (4): decrypt(), encrypt(), EncryptedSessionStorage, parseKey()
+### Community 31 - "app.products.jsx"
+Cohesion: 0.47
+Nodes (4): checkProducts(), adminProductUrl(), loader(), ProductCheck()
 
 ### Community 32 - "app.import.jsx"
-Cohesion: 0.15
-Nodes (21): MAX_FILE_BYTES, CELL, changedCount(), CHOICE_CELL, downloadFile(), DownloadProblems(), GroupTable(), isReady() (+13 more)
+Cohesion: 0.07
+Nodes (52): backgroundRunnerFor(), beginRun(), hasOptionsToRestore(), messageFor(), optionKey(), runPlans(), runView(), startRestore() (+44 more)
 
 ### Community 33 - "Option importer stage 3: write and restore. Design"
 Cohesion: 0.15
 Nodes (12): Database (new tables, applied by the Render deploy as before), How a product is written (both options), Not in this stage, Option importer stage 3: write and restore. Design, Permission and setup steps for the user, Restore, Running an import, Tests and trial (+4 more)
 
 ### Community 34 - "basket-request.server.js"
-Cohesion: 0.05
-Nodes (73): add(), changed(), changeQuantity(), handleBasketRequest(), matches(), NOT_FOUND, numericId(), publicBasket() (+65 more)
+Cohesion: 0.06
+Nodes (64): add(), changed(), changeQuantity(), handleBasketRequest(), matches(), NOT_FOUND, numericId(), publicBasket() (+56 more)
 
 ### Community 35 - "Polaris web components 2.x (polaris-2.js)"
 Cohesion: 0.25
@@ -287,128 +266,64 @@ Cohesion: 0.40
 Nodes (4): Admin object undefined on CLI-triggered webhooks, Cloudflare tunnel streaming limitation, Localhost-based development, Shopify CLI
 
 ### Community 42 - "quote.server.js"
-Cohesion: 0.17
-Nodes (12): accessoryLimit(), ASSIGNMENT_FIELDS, CHOICE_KINDS, displayOf(), GROUP_FIELDS, MAPPING_FIELDS, quoteOrdinaryProduct(), unknownField() (+4 more)
+Cohesion: 0.06
+Nodes (41): cheapestSelection(), CHECKED_PRODUCTS_QUERY, checkProduct(), reasonOf(), REASONS, accessoryLimit(), ASSIGNMENT_FIELDS, CHOICE_KINDS (+33 more)
 
-### Community 43 - "loadConfigurableProduct"
-Cohesion: 0.22
-Nodes (13): sizeIdOf(), findOne(), VARIANTS_BY_SKU_QUERY, loadConfigurableProduct(), parseJson(), readAllChoices(), Task 4: Find the Shopify products, choiceNode() (+5 more)
-
-### Community 44 - "Review Focus"
-Cohesion: 0.17
-Nodes (11): After all tasks, Global Constraints, Option importer stage 3: write and restore. Implementation plan, Review Focus, Task 1: Read entry IDs and option codes from Shopify, Task 3: Check shared options against live products, Task 4: Shopify write calls, Task 5: Write one product safely (+3 more)
-
-### Community 46 - "entry.server.jsx"
-Cohesion: 0.31
-Nodes (6): handleRequest(), streamTimeout, recoverAllShops(), startOrderRecovery(), addDocumentResponseHeaders, unauthenticated
-
-### Community 47 - "product-check.server.js"
-Cohesion: 0.29
-Nodes (11): cheapestSelection(), CHECKED_PRODUCTS_QUERY, checkProduct(), reasonOf(), REASONS, quoteConfiguration(), resolveAssignment(), sizeOnSale() (+3 more)
-
-### Community 48 - "app.import_.history.jsx"
-Cohesion: 0.23
-Nodes (12): runView(), badgeFor(), BADGES, headline(), ResultBadge(), ResultRows(), RunProgress(), titleOf() (+4 more)
+### Community 45 - "react-router"
+Cohesion: 0.15
+Nodes (5): handleRequest(), streamTimeout, addDocumentResponseHeaders, react-router@7.18.2, react-router
 
 ### Community 49 - "@shopify/shopify-app-react-router"
-Cohesion: 0.19
-Nodes (9): loginErrorMessage(), action(), loader(), loginErrorMessage(), action(), login, react@^18.3.1, react (+1 more)
-
-### Community 50 - "check-rows.js"
-Cohesion: 0.25
-Nodes (13): checkChoice(), checkGroup(), checkRows(), parseSizePrices(), productId(), rowChecker(), TYPES, CHOICE (+5 more)
-
-### Community 51 - "sampleWorkbook"
-Cohesion: 0.16
-Nodes (12): asValues(), sampleWorkbook(), loader(), File Structure, Global Constraints, Option importer, stage 1 (read-only preview) Implementation Plan, Review Focus, Task 1: Read the workbook and make the sample (+4 more)
-
-### Community 52 - "costs.test.js"
 Cohesion: 0.23
-Nodes (7): cents(), costWarnings(), PARTS, pounds(), sizesOf(), naturalGold, noCost
+Nodes (7): loginErrorMessage(), action(), loader(), loginErrorMessage(), action(), login, @shopify/shopify-app-react-router
 
 ### Community 53 - "app.orders.$id.jsx"
-Cohesion: 0.14
-Nodes (28): adminOrderUrl(), dateTime(), discountText(), groupName(), MATCH, matchBadge(), money(), needsAttention() (+20 more)
-
-### Community 54 - "basket-request.test.js"
-Cohesion: 0.29
-Nodes (3): ADD, send(), TOKEN
+Cohesion: 0.28
+Nodes (16): adminOrderUrl(), dateTime(), discountText(), groupName(), MATCH, matchBadge(), money(), needsAttention() (+8 more)
 
 ### Community 55 - "Urban Deco setup"
 Cohesion: 0.17
 Nodes (11): 1. Register the app, 2. Database, 3. Render service, 4. Install on Urban Deco, 5. Store data definitions, 6. Matera product, 7. Theme (draft copy), 8. Test before going live (+3 more)
 
-### Community 56 - "quote-fargo.test.js"
-Cohesion: 0.25
-Nodes (9): cents(), fargo, groups, inGroup(), LIVE_CFS, pick(), priceOf(), quote() (+1 more)
-
-### Community 57 - "build-product.test.js"
-Cohesion: 0.18
-Nodes (6): build(), cfsIdOf(), FIXTURES, naturalGold, rebuild(), SIZES
-
-### Community 58 - "exportRows"
-Cohesion: 0.16
-Nodes (10): costsOf(), exportRows(), priceColumns(), sizeList(), TYPE_NAMES, rebuild(), naturalGold, cfsIdOf() (+2 more)
-
-### Community 59 - "ref_node_assert"
+### Community 58 - "ref_node_assert"
 Cohesion: 0.10
-Nodes (7): product, start(), naturalGold, ask(), saved, shopifyProduct, FIXTURES
+Nodes (11): comparable(), sameProduct(), naturalGold, noCost, rebuild(), naturalGold, cfsIdOf(), FIXTURES (+3 more)
 
 ### Community 60 - "start-import.test.js"
-Cohesion: 0.27
-Nodes (6): asEntry(), asShopify(), fakeShop(), searchEntries(), naturalGold, start()
+Cohesion: 0.16
+Nodes (9): asEntry(), asShopify(), fakeShop(), searchEntries(), inspect(), naturalGold, run(), naturalGold (+1 more)
 
-### Community 61 - "background.server.js"
-Cohesion: 0.28
-Nodes (5): backgroundRunnerFor(), stopRun(), staffFrom(), action(), refused()
-
-### Community 62 - "write-product.test.js"
+### Community 65 - ".graphqlrc.js"
 Cohesion: 0.33
-Nodes (5): fakeStore(), load(), noSleep(), setup(), write()
-
-### Community 63 - "quote-accessories.test.js"
-Cohesion: 0.38
-Nodes (5): LIVE_CFS_ACCESSORIES, LIVE_CFS_PLAIN, load(), quote(), variantFor()
+Nodes (3): config, @shopify/api-codegen-preset@^1.2.0, @shopify/api-codegen-preset
 
 ### Community 67 - "Size pictures: keep drawings out of the product gallery"
 Cohesion: 0.25
 Nodes (7): Approaches considered, Goals, Needs, Not in this step, Size pictures: keep drawings out of the product gallery, The rule, Why
 
-### Community 68 - "size-pictures.test.js"
-Cohesion: 0.32
-Nodes (4): inspect(), naturalGold, run(), sheet()
-
-### Community 69 - "quote.test.js"
-Cohesion: 0.25
-Nodes (3): naturalGold, priceChecks, quote()
-
-### Community 70 - "preview.test.js"
-Cohesion: 0.29
-Nodes (4): graphql, loft, naturalGold, OTHER_BED
-
 ### Community 71 - "current-options.test.js"
-Cohesion: 0.33
-Nodes (4): graphql, loft, naturalGold, NOW
+Cohesion: 0.18
+Nodes (12): currentOptionsWorkbook(), londonDate(), parseProductIds(), findOne(), findProducts(), VARIANTS_BY_SKU_QUERY, loader(), Task 2: Page control and download route (+4 more)
 
 ## Knowledge Gaps
 - **28 isolated node(s):** `npx`, `@shopify/dev-mcp`, `npx`, `@shopify/dev-mcp`, `Shopify Dev MCP added to template` (+23 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 421 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 436 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `@shopify/shopify-app-react-router` connect `@shopify/shopify-app-react-router` to `app.import.jsx`, `.graphqlrc.js`, `package.json`, `Server Rendering Runtime`, `react-router`, `app.import_.history.jsx`, `shopify.server.js`, `app.orders.$id.jsx`, `EncryptedSessionStorage`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+- **Why does `loadConfigurableProduct()` connect `shopify-writes.server.js` to `app.import.jsx`, `choices-request.test.js`, `current-options.test.js`, `quote.server.js`, `spreadsheet.server.js`, `buildProduct`, `import-run.test.js`, `accessories-flow.test.js`, `app.products.jsx`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `loadConfigurableProduct()` (e.g. with `Option importer, stage 1 (read-only preview) Implementation Plan` and `Task 3: Build a product's option data, and turn it back into rows`) actually correct?**
   _`loadConfigurableProduct()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `npx`, `@shopify/dev-mcp`, `npx` to the rest of the system?**
   _28 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `recover-orders.test.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.13405797101449277 - nodes in this community are weakly interconnected._
-- **Why does `exceljs` connect `spreadsheet.server.js` to `package.json`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **Should `package.json` be split into smaller, more focused modules?**
+  _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._
+- **Why does `@shopify/shopify-app-react-router` connect `@shopify/shopify-app-react-router` to `app.import.jsx`, `.graphqlrc.js`, `package.json`, `Server Rendering Runtime`, `react-router`, `staff.quote.jsx`, `shopify.server.js`, `app.orders.$id.jsx`, `app.orders._index.jsx`, `app.products.jsx`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `exportRows()` (e.g. with `Option importer stage 2: Download current options. Implementation plan` and `Task 1: Build the current-options workbook`) actually correct?**
   _`exportRows()` has 5 INFERRED edges - model-reasoned connections that need verification._
-- **Should `Server Rendering Runtime` be split into smaller, more focused modules?**
-  _Cohesion score 0.08695652173913043 - nodes in this community are weakly interconnected._
+- **Should `recover-orders.test.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.1225071225071225 - nodes in this community are weakly interconnected._

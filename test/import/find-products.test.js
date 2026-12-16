@@ -57,7 +57,7 @@ test("ignores SKUs that only start with the same digits", async () => {
 test("explains a product that is not found", async () => {
   const { graphql } = fakeShopify({ skus: { 146477: [["CFS-1464770-1", P1]] } });
   const found = await findProducts(graphql, ["146477"]);
-  assert.deepEqual(found.get("146477"), { error: "No Shopify product has sizes with SKUs like CFS-146477-<size ID>" });
+  assert.deepEqual(found.get("146477"), { error: "No Shopify product has sizes with SKUs like CFS-146477-<size ID>", missing: true });
 });
 
 test("refuses sizes spread over two Shopify products", async () => {

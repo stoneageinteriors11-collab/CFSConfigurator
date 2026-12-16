@@ -1,0 +1,183 @@
+// The Products, Variants and Collections sheets: checks their text and turns a product into
+// what Shopify's productSet takes. No Shopify calls here.
+
+const MONEY = /^\d+(\.\d{1,2})?$/;
+const YES_NO = { "": true, yes: true, no: false };
+
+const list = (text) => [...new Set(String(text).split(";").map((t) => t.trim()).filter(Boolean))];
+const money = (text) => (text ? Number(text).toFixed(2) : undefined);
+const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Plain text to HTML: a blank line starts a paragraph, a single new line breaks the line. */
+export const toHtml = (text) =>
+  String(text)
+    .replace(/\r/g, "")
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${escape(p).replace(/\n/g, "<br>")}</p>`)
+    .join("");
+
+const isHttps = (url) => /^https:\/\/\S+$/i.test(url);
+
+/** Returns { products: Map id -> product, collections: [], errors }. */
+export function checkCatalog({ products = [], variants = [], collections = [] }) {
+  const errors = [];
+  const fail = (sheet, row, message, product) =>
+    errors.push({ sheet, row, message, ...(product ? { product } : {}) });
+
+  const byId = new Map();
+  for (const { row, values } of products) {
+    const id = values["Product ID"];
+    const bad = (message) => fail("Products", row, message, id);
+    if (!/^\d+$/.test(id)) {
+      bad('"Product ID" must be a number');
+      continue;
+    }
+    if (byId.has(id)) {
+      bad(`Product ${id} is listed twice`);
+      continue;
+    }
+    const photos = list(values["Photo links"]);
+    if (!values.Title) bad('"Title" is empty');
+    for (const url of photos.filter((u) => !isHttps(u))) bad(`Photo link "${url}" must start with https://`);
+    byId.set(id, {
+      id,
+      row,
+      title: values.Title,
+      description: values.Description,
+      vendor: values.Brand,
+      productType: values["Product type"],
+      tags: list(values.Tags),
+      optionName: values["Option name"] || "Size",
+      photos,
+      seoTitle: values["SEO title"],
+      seoDescription: values["SEO description"],
+      collections: list(values.Collections),
+      variants: [],
+    });
+  }
+
+  for (const { row, values } of variants) {
+    const id = values["Product ID"];
+    const sizeId = values["Size ID"];
+    const product = byId.get(id);
+    const bad = (message) => fail("Variants", row, message, id);
+    if (!product) {
+      bad(`Product ${id} is not on the Products sheet`);
+      continue;
+    }
+    if (!/^\d+$/.test(sizeId)) bad('"Size ID" must be a number');
+    if (!values.Name) bad('"Name" is empty');
+    if (!MONEY.test(values.Price)) bad('"Price" must be an amount such as 199.99');
+    for (const column of ["Compare at price", "Cost price", "Weight (kg)"])
+      if (values[column] && !MONEY.test(values[column])) bad(`"${column}" must be a number such as 199.99`);
+    const madeToOrder = YES_NO[values["Made to order"].toLowerCase()];
+    if (madeToOrder === undefined) bad('"Made to order" must be Yes, No or blank');
+    if (product.variants.some((v) => v.sizeId === sizeId)) bad(`Size ${sizeId} is listed twice`);
+    if (product.variants.some((v) => v.name === values.Name)) bad(`The name "${values.Name}" is listed twice`);
+    product.variants.push({
+      sizeId,
+      name: values.Name,
+      sku: `UD-${id}-${sizeId}`,
+      price: values.Price,
+      compareAt: values["Compare at price"],
+      cost: values["Cost price"],
+      barcode: values.Barcode,
+      weight: values["Weight (kg)"],
+      madeToOrder,
+    });
+  }
+  if ([...byId.values()].some((p) => p.variants.length > 250))
+    fail("Variants", null, "A product can have at most 250 variants");
+
+  const names = new Set();
+  const good = [];
+  for (const { row, values } of collections) {
+    const name = values.Name;
+    const bad = (message) => fail("Collections", row, message);
+    if (!name) {
+      bad('"Name" is empty');
+      continue;
+    }
+    if (names.has(name.toLowerCase())) bad(`Collection "${name}" is listed twice`);
+    names.add(name.toLowerCase());
+    const picture = values["Picture link"];
+    if (picture && !isHttps(picture)) bad("The picture link must start with https://");
+    good.push({
+      row,
+      name,
+      tag: values.Tag || name,
+      description: values.Description,
+      picture,
+      seoTitle: values["SEO title"],
+      seoDescription: values["SEO description"],
+    });
+  }
+  return { products: byId, collections: good, errors };
+}
+
+const seo = (item) =>
+  item.seoTitle || item.seoDescription
+    ? { seo: { title: item.seoTitle || undefined, description: item.seoDescription || undefined } }
+    : {};
+
+/** The productSet input of a new product. collectionTags: the tags its collections take it by. */
+export function productInput(product, collectionTags = [], collectionIds = []) {
+  return {
+    title: product.title,
+    descriptionHtml: toHtml(product.description),
+    vendor: product.vendor || undefined,
+    productType: product.productType || undefined,
+    tags: [...new Set([...product.tags, ...collectionTags])],
+    status: "DRAFT",
+    collections: collectionIds.length ? collectionIds : undefined,
+    ...seo(product),
+    productOptions: [{ name: product.optionName, values: product.variants.map((v) => ({ name: v.name })) }],
+    variants: product.variants.map((v) => ({
+      optionValues: [{ optionName: product.optionName, name: v.name }],
+      sku: v.sku,
+      price: money(v.price),
+      compareAtPrice: money(v.compareAt),
+      barcodes: v.barcode ? [{ value: v.barcode }] : undefined,
+      inventoryPolicy: v.madeToOrder ? "CONTINUE" : "DENY",
+      inventoryItem: {
+        tracked: true,
+        cost: money(v.cost),
+        measurement: v.weight ? { weight: { unit: "KILOGRAMS", value: Number(v.weight) } } : undefined,
+      },
+    })),
+    files: product.photos.map((url) => ({ originalSource: url, contentType: "IMAGE" })),
+  };
+}
+
+/** The collectionCreate input of an automatic collection: every product with the tag is in it. */
+export function collectionInput(collection) {
+  const tagged = { matchType: "ALL", relation: "TAGGED_WITH", values: [collection.tag] };
+  return {
+    title: collection.name,
+    descriptionHtml: collection.description ? toHtml(collection.description) : undefined,
+    image: collection.picture ? { src: collection.picture, altText: collection.name } : undefined,
+    sources: [{ source: { title: collection.name, inclusion: { matchType: "ALL", conditions: [{ productTag: tagged }] } } }],
+    ...seo(collection),
+  };
+}
+
+/** The product as loadConfigurableProduct would read it once created, for checking its options. */
+export const asShopifyProduct = (product) => ({
+  productId: `new:${product.id}`,
+  title: product.title,
+  handle: "",
+  imageUrl: null,
+  optionName: product.optionName,
+  ordinary: true,
+  variants: product.variants.map((v) => ({
+    id: `new:${product.id}:${v.sizeId}`,
+    sku: v.sku,
+    title: v.name,
+    price: money(v.price),
+    inventoryQuantity: 0,
+    inventoryPolicy: v.madeToOrder ? "CONTINUE" : "DENY",
+    inventoryItem: { tracked: true },
+  })),
+});

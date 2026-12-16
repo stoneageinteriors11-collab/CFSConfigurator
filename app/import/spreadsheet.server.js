@@ -39,9 +39,39 @@ export const SIZE_COLUMNS = [
   "Show in gallery",
 ];
 
+// Optional sheets that create new products and collections.
+export const PRODUCT_COLUMNS = [
+  "Product ID",
+  "Title",
+  "Description",
+  "Brand",
+  "Product type",
+  "Tags",
+  "Option name",
+  "Photo links",
+  "SEO title",
+  "SEO description",
+  "Collections",
+];
+export const VARIANT_COLUMNS = [
+  "Product ID",
+  "Size ID",
+  "Name",
+  "Price",
+  "Compare at price",
+  "Cost price",
+  "Barcode",
+  "Weight (kg)",
+  "Made to order",
+];
+export const COLLECTION_COLUMNS = ["Name", "Tag", "Description", "Picture link", "SEO title", "SEO description"];
+
 // Columns an older sheet may lack (per sheet: "Display order" is required on Groups).
 const OPTIONAL_COLUMNS = {
   Sizes: new Set(["Show in gallery"]),
+  Products: new Set(PRODUCT_COLUMNS.slice(2)),
+  Variants: new Set(VARIANT_COLUMNS.slice(4)),
+  Collections: new Set(COLLECTION_COLUMNS.slice(1)),
   Choices: new Set([
     "Display order",
     "Inside colour",
@@ -52,7 +82,16 @@ const OPTIONAL_COLUMNS = {
   ]),
 };
 
-const SHEETS = { Groups: GROUP_COLUMNS, Choices: CHOICE_COLUMNS, Sizes: SIZE_COLUMNS };
+const SHEETS = {
+  Groups: GROUP_COLUMNS,
+  Choices: CHOICE_COLUMNS,
+  Sizes: SIZE_COLUMNS,
+  Products: PRODUCT_COLUMNS,
+  Variants: VARIANT_COLUMNS,
+  Collections: COLLECTION_COLUMNS,
+};
+
+const emptySheets = () => ({ groups: [], choices: [], sizes: [], products: [], variants: [], collections: [] });
 
 const normalise = (text) =>
   String(text).trim().replace(/\s+/g, " ").toLowerCase();
@@ -182,9 +221,7 @@ function unpackedSize(bytes) {
 
 export async function readWorkbook(bytes) {
   const unreadable = {
-    groups: [],
-    choices: [],
-    sizes: [],
+    ...emptySheets(),
     errors: [
       {
         sheet: null,
@@ -197,9 +234,7 @@ export async function readWorkbook(bytes) {
   if (size === null) return unreadable;
   if (size > MAX_UNPACKED_BYTES) {
     return {
-      groups: [],
-      choices: [],
-      sizes: [],
+      ...emptySheets(),
       errors: [
         {
           sheet: null,
@@ -229,15 +264,17 @@ export async function readWorkbook(bytes) {
       errors.push({
         sheet: null,
         row: null,
-        message: `Unknown sheet "${sheet.name}"; only "Groups", "Choices" and "Sizes" are read`,
+        message: `Unknown sheet "${sheet.name}"; the sheets read are ${Object.keys(SHEETS).join(", ")}`,
       });
     }
   }
 
-  const result = { groups: [], choices: [], sizes: [], errors };
+  const result = { ...emptySheets(), errors };
+  // A file that creates products or collections needs no option sheets.
+  const creating = found.Products || found.Collections;
   for (const [name, columns] of Object.entries(SHEETS)) {
     if (!found[name]) {
-      if (name === "Sizes") continue;
+      if (!["Groups", "Choices"].includes(name) || (creating && !found.Groups && !found.Choices)) continue;
       errors.push({
         sheet: null,
         row: null,
@@ -321,12 +358,15 @@ const asValues = (columns, rows) =>
   rows.map((row) => Object.fromEntries(columns.map((c, i) => [c, row[i]])));
 
 /** A workbook. Each row is { columnName: value }; missing columns are left blank. Sizes only when given. */
-export async function writeWorkbook(groups, choices, sizes) {
+export async function writeWorkbook(groups, choices, sizes, catalog = {}) {
   const book = new ExcelJS.Workbook();
   for (const [name, columns, rows] of [
     ["Groups", GROUP_COLUMNS, groups],
     ["Choices", CHOICE_COLUMNS, choices],
     ...(sizes?.length ? [["Sizes", SIZE_COLUMNS, sizes]] : []),
+    ...(catalog.products?.length ? [["Products", PRODUCT_COLUMNS, catalog.products]] : []),
+    ...(catalog.variants?.length ? [["Variants", VARIANT_COLUMNS, catalog.variants]] : []),
+    ...(catalog.collections?.length ? [["Collections", COLLECTION_COLUMNS, catalog.collections]] : []),
   ]) {
     const sheet = book.addWorksheet(name, {
       views: [{ state: "frozen", ySplit: 1 }],
@@ -341,6 +381,39 @@ export async function writeWorkbook(groups, choices, sizes) {
   }
   return Buffer.from(await book.xlsx.writeBuffer());
 }
+
+/** A filled example that creates a collection and a product with a colour option. */
+export const newProductWorkbook = () => {
+  const id = "900000001";
+  const photo = "https://images.choicefurnituresuperstore.co.uk/images2/Bedrooms/Chest-of-Drawers/V-35210-69JH-3-Drawer-Bedside-Cabinet.jpg";
+  return writeWorkbook(
+    [{ "CFS product ID": id, Group: "Colour", "Display order": 1, Required: "Yes", Type: "Choose one" }],
+    [
+      { "CFS product ID": id, Group: "Colour", Choice: "Oak", "Display order": 1, "Price (£)": 0 },
+      { "CFS product ID": id, Group: "Colour", Choice: "White", "Display order": 2, "Price (£)": 20 },
+    ],
+    [],
+    {
+      products: [
+        {
+          "Product ID": id,
+          Title: "Example Chest of Drawers",
+          Description: "Replace this with the description.",
+          Brand: "Example Brand",
+          "Product type": "Chest of Drawers",
+          Tags: "Bedroom",
+          "Photo links": photo,
+          Collections: "Example Brand Oslo",
+        },
+      ],
+      variants: [
+        { "Product ID": id, "Size ID": 1, Name: "3 Drawer", Price: 199.99, "Compare at price": 249.99 },
+        { "Product ID": id, "Size ID": 2, Name: "5 Drawer", Price: 299.99 },
+      ],
+      collections: [{ Name: "Example Brand Oslo" }],
+    },
+  );
+};
 
 export const sampleWorkbook = () =>
   writeWorkbook(

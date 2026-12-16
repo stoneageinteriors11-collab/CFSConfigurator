@@ -1,6 +1,8 @@
 // Option import runs: who may write, one run at a time, a backup before each product is
 // changed, a result per product, and Restore (which is a run that writes a backup back).
 import { isDeepStrictEqual } from "node:util";
+import { buildProduct } from "./build-product.js";
+import { createCollection, createProduct } from "./catalog.server.js";
 import { loadConfigurableProduct } from "../pricing/load-product.server.js";
 import { checkSharedOptions, warmSharedOptions } from "./shared-options.server.js";
 import { addVariantPictures } from "./size-pictures.server.js";
@@ -106,6 +108,23 @@ function messageFor(kind, result) {
   return `${verb}, but not ready to sell: ${result.problems.join("; ")}`;
 }
 
+/** A created product, as a plan for its options: the same build as the preview, on the real product. */
+async function optionsPlan(graphql, plan, productId) {
+  const live = await loadConfigurableProduct(graphql, productId);
+  if (!live) throw new Error("Shopify could not be read for it");
+  const { groups, choices, sizePictures = [] } = plan.options;
+  const built = buildProduct({ cfsProductId: plan.cfsProductId, groups, choices }, live);
+  if (!built.product) throw new Error(built.errors.map((e) => e.message).join("; "));
+  const pictures = [];
+  for (const picture of sizePictures) {
+    const variant = live.variants.find((v) => v.sku?.endsWith(`-${plan.cfsProductId}-${picture.sizeId}`));
+    if (!variant) continue;
+    built.product.modelCards[variant.sku] = { ...built.product.modelCards[variant.sku], image: picture.url };
+    if (picture.gallery) pictures.push({ variantId: variant.id, url: picture.url });
+  }
+  return { ...plan, productId, current: live, product: built.product, pictures };
+}
+
 /**
  * Writes each plan in order: save the product's backup, write it, record the result. A failed
  * product does not stop the others. plans: { cfsProductId, productId, title, current, product,
@@ -132,7 +151,38 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
     }
   };
 
-  for (const plan of plans) {
+  for (let plan of plans) {
+    if (plan.collection) {
+      const entry = { cfsProductId: plan.cfsProductId, productId: null, title: plan.title, backupId: null };
+      try {
+        await createCollection(graphql, plan.collection, { sleep });
+        done.push({ ...entry, status: "imported", ready: true, message: "Collection created, not published" });
+      } catch (error) {
+        done.push({ ...entry, status: "failed", ready: false, message: `Check this collection: ${error.message}` });
+      }
+      await record({});
+      continue;
+    }
+    if (plan.create) {
+      const entry = { cfsProductId: plan.cfsProductId, title: plan.title, backupId: null };
+      let productId = null;
+      try {
+        productId = await createProduct(graphql, plan.create, { sleep });
+        if (plan.options) plan = await optionsPlan(graphql, plan, productId);
+      } catch (error) {
+        const message = productId
+          ? `Created as a draft, but its options were not added (${error.message}). Upload the file again.`
+          : `Not created: ${error.message}`;
+        done.push({ ...entry, productId, status: "failed", ready: false, message });
+        await record({});
+        continue;
+      }
+      if (!plan.options) {
+        done.push({ ...entry, productId, status: "imported", ready: true, message: "Created as a draft" });
+        await record({});
+        continue;
+      }
+    }
     const entry = {
       cfsProductId: plan.cfsProductId,
       productId: plan.productId,

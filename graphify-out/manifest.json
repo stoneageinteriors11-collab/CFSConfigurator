@@ -216,9 +216,9 @@
     "semantic_hash": ""
   },
   "app/pricing/load-product.server.js": {
-    "mtime": 1794918034.6635382,
-    "seen": 1794919974.4100525,
-    "ast_hash": "4ed48ed85d5362fc76b6aa7026d400fa",
+    "mtime": 1797413064.2309387,
+    "seen": 1797413231.7170799,
+    "ast_hash": "218174601ff560eade0bc9d48ac00286",
     "semantic_hash": ""
   },
   "test/pricing/load-product.test.js": {
@@ -618,9 +618,9 @@
     "semantic_hash": ""
   },
   "app/import/build-product.js": {
-    "mtime": 1794919741.7485483,
-    "seen": 1794919974.4100525,
-    "ast_hash": "ed37f3476e13ff5fdab846b0e3dd6366",
+    "mtime": 1797413064.300617,
+    "seen": 1797413231.7170799,
+    "ast_hash": "55373046bd674e2bb1cbf050a62a4594",
     "semantic_hash": ""
   },
   "app/import/export-rows.js": {
@@ -684,9 +684,9 @@
     "semantic_hash": ""
   },
   "test/import/fake-shop.js": {
-    "mtime": 1794918152.9248304,
-    "seen": 1794919974.4100525,
-    "ast_hash": "6924060f415746117fb428c3864c70eb",
+    "mtime": 1797413064.3016155,
+    "seen": 1797413231.7170799,
+    "ast_hash": "4cd7c80e1caf597f7e3aaf5f8b519c7d",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-11-12-option-importer-download-current.md": {
@@ -990,9 +990,9 @@
     "semantic_hash": ""
   },
   "test/import/size-pictures.test.js": {
-    "mtime": 1797403622.374301,
-    "seen": 1797403972.1973755,
-    "ast_hash": "c51b03f85f7097489bf743b73e7703ea",
+    "mtime": 1797413062.0712137,
+    "seen": 1797413231.7170799,
+    "ast_hash": "4f484e18faf817a4b6f7427c143b7e21",
     "semantic_hash": ""
   },
   "docs/superpowers/specs/2026-12-16-size-picture-rule-design.md": {
@@ -1002,9 +1002,39 @@
     "semantic_hash": ""
   },
   "docs/PRODUCTS-AND-OPTIONS.md": {
-    "mtime": 1797405307.6725006,
-    "seen": 1797406323.677843,
-    "ast_hash": "82270b05d435520778cb009cc453ea40",
+    "mtime": 1797413085.734905,
+    "seen": 1797413231.7170799,
+    "ast_hash": "2c4ec1441c538926c2d5a46f3c6176e4",
+    "semantic_hash": ""
+  },
+  "test/converter/convert.test.js": {
+    "mtime": 1797412895.5947738,
+    "seen": 1797413231.7170799,
+    "ast_hash": "a6dfe6d57b63eac1db0b08a13ea451a5",
+    "semantic_hash": ""
+  },
+  "tools/cfs-converter/convert.js": {
+    "mtime": 1797412895.6369026,
+    "seen": 1797413231.7170799,
+    "ast_hash": "dfc82404a799c1c59bfdbb7a6aec8dd4",
+    "semantic_hash": ""
+  },
+  "tools/cfs-converter/csv.js": {
+    "mtime": 1797413085.7319033,
+    "seen": 1797413231.7170799,
+    "ast_hash": "c5105501ccea54f05a5a66d1ecaf2226",
+    "semantic_hash": ""
+  },
+  "tools/cfs-converter/run.js": {
+    "mtime": 1797413085.7329044,
+    "seen": 1797413231.7170799,
+    "ast_hash": "02bf3d23d359e484195f9990a5d32adc",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-16-cfs-converter-design.md": {
+    "mtime": 1797413085.7339048,
+    "seen": 1797413231.7170799,
+    "ast_hash": "87167ab85443f480a91ba8a3e5b1c424",
     "semantic_hash": ""
   },
   "package-lock.json": {

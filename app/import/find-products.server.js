@@ -31,6 +31,7 @@ async function findOne(graphql, id) {
   if (productIds.size === 0)
     return {
       error: `No Shopify product has sizes with SKUs like CFS-${id}-<size ID>`,
+      missing: true,
     };
   if (productIds.size > 1)
     return {

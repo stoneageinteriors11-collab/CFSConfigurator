@@ -264,6 +264,35 @@ function GroupTable({ group, sizes }) {
   );
 }
 
+function NewCollections({ collections }) {
+  return (
+    <s-section heading={`Collections (${collections.length})`}>
+      <s-unordered-list>
+        {collections.map((c) => (
+          <s-list-item key={c.name}>
+            {c.name}: {c.exists ? "already in the shop, left as it is" : "will be created, not published"}
+          </s-list-item>
+        ))}
+      </s-unordered-list>
+    </s-section>
+  );
+}
+
+function NewProduct({ product }) {
+  return (
+    <s-banner tone="info" heading={`Will be created as a draft, with ${product.photos} photo${product.photos === 1 ? "" : "s"}`}>
+      <s-unordered-list>
+        {product.variants.map((v) => (
+          <s-list-item key={v.sizeId}>
+            {v.name}: £{v.price}
+            {v.compareAt ? ` (was £${v.compareAt})` : ""} · {v.sku}
+          </s-list-item>
+        ))}
+      </s-unordered-list>
+    </s-banner>
+  );
+}
+
 /** "3 products", or "3 products; 2 unchanged, skipped". */
 function changedCount(products) {
   const changed = products.filter((p) => !p.unchanged).length;
@@ -320,7 +349,7 @@ function ProductPreview({ product }) {
   return (
     <s-stack direction="block" gap="base">
       <s-heading>
-        {product.title ?? "Not found in Shopify"} (CFS {product.cfsProductId})
+        {product.title ?? "Not found in Shopify"} (ID {product.cfsProductId})
       </s-heading>
       <s-stack direction="inline" gap="small-200">
         <s-badge tone={ready ? "success" : "critical"}>
@@ -334,6 +363,7 @@ function ProductPreview({ product }) {
           <s-text>From {money(product.check.fromCents, "GBP")}</s-text>
         )}
       </s-stack>
+      {product.isNew && <NewProduct product={product} />}
       {product.unchanged && (
         <s-banner
           tone="info"
@@ -506,10 +536,21 @@ export default function OptionsImport() {
   const signature = (file) =>
     file ? `${file.name}|${file.size}|${file.lastModified}` : null;
   const importing = importer.state !== "idle";
+  const newCollections = result?.collections?.filter((c) => !c.exists).length ?? 0;
+  const productCount = result?.products.filter((p) => !p.unchanged).length ?? 0;
+  const toImport = productCount + newCollections;
+  const nothingNew = result?.importable && !toImport;
+  const counted = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const importLabel = [
+    productCount && counted(productCount, "product"),
+    newCollections && counted(newCollections, "collection"),
+  ]
+    .filter(Boolean)
+    .join(" and ");
   const canImport =
     canWrite &&
     result?.importable &&
-    result.products.some((p) => !p.unchanged) &&
+    toImport > 0 &&
     previewed !== null &&
     previewed === chosen &&
     !answer?.runId;
@@ -525,21 +566,29 @@ export default function OptionsImport() {
   };
 
   return (
-    <s-page heading="Options import">
+    <s-page heading="Import">
       <s-section>
         <s-stack direction="block" gap="base">
           <s-paragraph>
-            Upload an Excel sheet with a Groups sheet and a Choices sheet, and
-            a Sizes sheet if sizes have pictures. For every product in the
-            sheet, its options become exactly what the sheet says. Preview first: nothing in the shop changes until you
-            press Import.
+            To set options, upload an Excel file with a Groups sheet and a
+            Choices sheet, and a Sizes sheet if sizes have pictures. For every
+            product in the file, its options become exactly what the file says.
+            To create new products and collections, add Products, Variants and
+            Collections sheets. Preview first: nothing in the shop changes until
+            you press Import.
           </s-paragraph>
           <s-stack direction="inline" gap="base">
             <s-button
               loading={sample.busy || undefined}
               onClick={() => sample.start("/app/import/sample")}
             >
-              Download sample
+              Download options sample
+            </s-button>
+            <s-button
+              loading={sample.busy || undefined}
+              onClick={() => sample.start("/app/import/sample?kind=new")}
+            >
+              Download new product sample
             </s-button>
           </s-stack>
           <DownloadProblems errors={sample.errors} />
@@ -616,8 +665,7 @@ export default function OptionsImport() {
 
       {result && (
         <s-section>
-          {result.importable &&
-          result.products.every((p) => p.unchanged) ? (
+          {nothingNew ? (
             <s-banner
               tone="info"
               heading="Nothing to import: the sheet matches the store"
@@ -625,24 +673,21 @@ export default function OptionsImport() {
           ) : result.importable ? (
             <s-banner
               tone="success"
-              heading={`Ready to import: ${changedCount(result.products)}`}
+              heading={`Ready to import: ${result.products.length ? changedCount(result.products) : importLabel}`}
             >
               Every row is correct and every product would be ready to sell.
               {canImport ? (
                 <s-stack direction="block" gap="base">
                   <s-text>
-                    Import writes the options to Shopify now. Each product is
-                    backed up first, and Import history can restore it.
+                    Import writes to Shopify now. Options of existing products are
+                    backed up first, and Import history can restore them.
                   </s-text>
                   <s-button
                     variant="primary"
                     loading={importing || undefined}
                     onClick={startImporting}
                   >
-                    Import {result.products.filter((p) => !p.unchanged).length}{" "}
-                    {result.products.filter((p) => !p.unchanged).length === 1
-                      ? "product"
-                      : "products"}
+                    Import {importLabel}
                   </s-button>
                 </s-stack>
               ) : (
@@ -679,6 +724,7 @@ export default function OptionsImport() {
           <RunProgress runId={answer.runId} />
         </s-section>
       )}
+      {result?.collections?.length > 0 && <NewCollections collections={result.collections} />}
       {result && result.errors.length > 0 && (
         <Problems errors={result.errors} />
       )}

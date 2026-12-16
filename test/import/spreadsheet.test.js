@@ -90,7 +90,7 @@ test("refuses a workbook without both sheets, or with a missing or unknown colum
     await workbook({ Groups: [GROUP_COLUMNS], Choices: [CHOICE_COLUMNS], Notes: [["hello"]] }),
   );
   assert.deepEqual(extra.errors, [
-    { sheet: null, row: null, message: 'Unknown sheet "Notes"; only "Groups", "Choices" and "Sizes" are read' },
+    { sheet: null, row: null, message: 'Unknown sheet "Notes"; the sheets read are Groups, Choices, Sizes, Products, Variants, Collections' },
   ]);
 });
 
