@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "app/pricing/quote.server.js": {
-    "mtime": 1794401951.7071102,
-    "seen": 1794402070.2970107,
-    "ast_hash": "dbf66545c7d39122b8e8ed36969bb459",
+    "mtime": 1797400092.09551,
+    "seen": 1797400118.6349616,
+    "ast_hash": "8a81e2421fe7b2d1e71c456b7ad36bd5",
     "semantic_hash": ""
   },
   "test/fixtures/natural-gold-price-checks.json": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "test/pricing/quote.test.js": {
-    "mtime": 1794401971.1550677,
-    "seen": 1794402070.2970107,
-    "ast_hash": "d126f21d26dcac0c55685a95fc7127f6",
+    "mtime": 1797400081.6107712,
+    "seen": 1797400118.6349616,
+    "ast_hash": "3d7c5c8c90bee11b375043be5db38135",
     "semantic_hash": ""
   },
   "app/pricing/load-product.server.js": {
@@ -300,9 +300,9 @@
     "semantic_hash": ""
   },
   "app/checkout/check-basket.server.js": {
-    "mtime": 1794401951.854274,
-    "seen": 1794402070.2970107,
-    "ast_hash": "982115bb4b3fc8495afa21d46a2297e6",
+    "mtime": 1797400092.0970192,
+    "seen": 1797400118.6349616,
+    "ast_hash": "d278b50ab4c16c726acfc92af7d26401",
     "semantic_hash": ""
   },
   "app/checkout/checkout-request.server.js": {
@@ -330,9 +330,9 @@
     "semantic_hash": ""
   },
   "test/checkout/check-basket.test.js": {
-    "mtime": 1794401961.9734485,
-    "seen": 1794402070.2970107,
-    "ast_hash": "e2de0a2b193613ed2e1d50bfaa22d4d2",
+    "mtime": 1797400081.612769,
+    "seen": 1797400118.6349616,
+    "ast_hash": "bef73e7169de12fbee8dc10dcfec627b",
     "semantic_hash": ""
   },
   "test/checkout/checkout-request.test.js": {
@@ -468,9 +468,9 @@
     "semantic_hash": ""
   },
   "app/pricing/product-check.server.js": {
-    "mtime": 1794398502.9463809,
-    "seen": 1794398564.2483714,
-    "ast_hash": "e1c6c220bf7cbba2a36fea1ee2bb772c",
+    "mtime": 1797400092.1372013,
+    "seen": 1797400118.6349616,
+    "ast_hash": "126d208a8160869691778d548ae387a5",
     "semantic_hash": ""
   },
   "app/routes/app.products.jsx": {
@@ -480,9 +480,9 @@
     "semantic_hash": ""
   },
   "test/pricing/product-check.test.js": {
-    "mtime": 1794394264.9787984,
-    "seen": 1794394641.9201558,
-    "ast_hash": "e119aff00d170fd77d4e06dfcd91afea",
+    "mtime": 1797400081.61177,
+    "seen": 1797400118.6349616,
+    "ast_hash": "ecb90219876569475051bda819534d31",
     "semantic_hash": ""
   },
   "test/fixtures/fargo.json": {
@@ -756,9 +756,9 @@
     "semantic_hash": ""
   },
   "test/import/fake-store.js": {
-    "mtime": 1794920236.3160994,
-    "seen": 1794920527.1982622,
-    "ast_hash": "c32c00d6ab0ff34b02e0ba2a2870f792",
+    "mtime": 1797400081.609763,
+    "seen": 1797400118.6349616,
+    "ast_hash": "d3451010451e7701fa2bee20125b0da7",
     "semantic_hash": ""
   },
   "test/import/write-product.test.js": {
@@ -768,15 +768,15 @@
     "semantic_hash": ""
   },
   "app/import/import-run.server.js": {
-    "mtime": 1794920236.261739,
-    "seen": 1794920527.1982622,
-    "ast_hash": "057147a2361bb99055593d7dc6f45f0e",
+    "mtime": 1797400092.0803142,
+    "seen": 1797400118.6349616,
+    "ast_hash": "851a72785d3be6fee27f412e75dcdeda",
     "semantic_hash": ""
   },
   "test/import/import-run.test.js": {
-    "mtime": 1794920285.250661,
-    "seen": 1794920527.1982622,
-    "ast_hash": "c70d160d2a9dcfb957d0e38a38012d21",
+    "mtime": 1797400081.6107712,
+    "seen": 1797400118.6349616,
+    "ast_hash": "65d91221929104303754389e9657220d",
     "semantic_hash": ""
   },
   "app/import/background.server.js": {
@@ -912,9 +912,9 @@
     "semantic_hash": ""
   },
   "app/staff-api/order-lines.server.js": {
-    "mtime": 1795159955.8721204,
-    "seen": 1795160212.7874546,
-    "ast_hash": "4336cd2b15a564bf44a4ad2520729896",
+    "mtime": 1795164845.783576,
+    "seen": 1795164920.9036736,
+    "ast_hash": "362479f7b0127ea842f166aac9f02b85",
     "semantic_hash": ""
   },
   "app/staff-api/quote-params.server.js": {
@@ -942,9 +942,9 @@
     "semantic_hash": ""
   },
   "test/staff-api/order-lines.test.js": {
-    "mtime": 1795159917.1869345,
-    "seen": 1795160212.7874546,
-    "ast_hash": "27105a1f280d47419884ad1d6a2e682f",
+    "mtime": 1795164845.782044,
+    "seen": 1795164920.9036736,
+    "ast_hash": "42a514d785c6eb2f8e32453c7e5bf058",
     "semantic_hash": ""
   },
   "test/staff-api/quote-params.test.js": {
@@ -963,6 +963,12 @@
     "mtime": 1794983962.5684307,
     "seen": 1795160212.7874546,
     "ast_hash": "718f215e45dbcf80734920ef2c172f1b",
+    "semantic_hash": ""
+  },
+  "docs/URBANDECO-SETUP.md": {
+    "mtime": 1796125131.8911893,
+    "seen": 1797400118.6349616,
+    "ast_hash": "cd6133a2aba735925a23ff5b7a372c75",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -3,6 +3,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { loadConfigurableProduct } from "../pricing/load-product.server.js";
 import { checkSharedOptions, warmSharedOptions } from "./shared-options.server.js";
+import { addVariantPictures } from "./size-pictures.server.js";
 import { writeProduct } from "./write-product.server.js";
 
 // A run not updated for this long is taken to have died with its server.
@@ -203,6 +204,8 @@ export async function runPlans({ db, graphql, run, plans, sleep, heartbeatMs = H
     }
 
     if (result.ok) {
+      const pictureProblems = await addVariantPictures(graphql, plan.productId, plan.pictures, { sleep });
+      result.problems = [...result.problems, ...pictureProblems];
       done.push({
         ...entry,
         status: run.kind === "restore" ? "restored" : "imported",

@@ -31,8 +31,17 @@ export const CHOICE_COLUMNS = [
   "Size supplier cost prices",
 ];
 
+// Optional sheet: one picture per size.
+export const SIZE_COLUMNS = [
+  "CFS product ID",
+  "Size ID",
+  "Image URL",
+  "Show in gallery",
+];
+
 // Columns an older sheet may lack (per sheet: "Display order" is required on Groups).
 const OPTIONAL_COLUMNS = {
+  Sizes: new Set(["Show in gallery"]),
   Choices: new Set([
     "Display order",
     "Inside colour",
@@ -43,7 +52,7 @@ const OPTIONAL_COLUMNS = {
   ]),
 };
 
-const SHEETS = { Groups: GROUP_COLUMNS, Choices: CHOICE_COLUMNS };
+const SHEETS = { Groups: GROUP_COLUMNS, Choices: CHOICE_COLUMNS, Sizes: SIZE_COLUMNS };
 
 const normalise = (text) =>
   String(text).trim().replace(/\s+/g, " ").toLowerCase();
@@ -175,6 +184,7 @@ export async function readWorkbook(bytes) {
   const unreadable = {
     groups: [],
     choices: [],
+    sizes: [],
     errors: [
       {
         sheet: null,
@@ -189,6 +199,7 @@ export async function readWorkbook(bytes) {
     return {
       groups: [],
       choices: [],
+      sizes: [],
       errors: [
         {
           sheet: null,
@@ -218,14 +229,15 @@ export async function readWorkbook(bytes) {
       errors.push({
         sheet: null,
         row: null,
-        message: `Unknown sheet "${sheet.name}"; only "Groups" and "Choices" are read`,
+        message: `Unknown sheet "${sheet.name}"; only "Groups", "Choices" and "Sizes" are read`,
       });
     }
   }
 
-  const result = { groups: [], choices: [], errors };
+  const result = { groups: [], choices: [], sizes: [], errors };
   for (const [name, columns] of Object.entries(SHEETS)) {
     if (!found[name]) {
+      if (name === "Sizes") continue;
       errors.push({
         sheet: null,
         row: null,
@@ -233,7 +245,7 @@ export async function readWorkbook(bytes) {
       });
       continue;
     }
-    result[name === "Groups" ? "groups" : "choices"] = readSheet(
+    result[name.toLowerCase()] = readSheet(
       found[name],
       name,
       columns,
@@ -308,12 +320,13 @@ const SAMPLE_CHOICES = [
 const asValues = (columns, rows) =>
   rows.map((row) => Object.fromEntries(columns.map((c, i) => [c, row[i]])));
 
-/** A workbook with both sheets. Each row is { columnName: value }; missing columns are left blank. */
-export async function writeWorkbook(groups, choices) {
+/** A workbook. Each row is { columnName: value }; missing columns are left blank. Sizes only when given. */
+export async function writeWorkbook(groups, choices, sizes) {
   const book = new ExcelJS.Workbook();
   for (const [name, columns, rows] of [
     ["Groups", GROUP_COLUMNS, groups],
     ["Choices", CHOICE_COLUMNS, choices],
+    ...(sizes?.length ? [["Sizes", SIZE_COLUMNS, sizes]] : []),
   ]) {
     const sheet = book.addWorksheet(name, {
       views: [{ state: "frozen", ySplit: 1 }],

@@ -8,6 +8,7 @@ import { findProducts } from "./find-products.server.js";
 import { costWarnings } from "./cost-checks.js";
 import { checkSharedOptions, warmSharedOptions } from "./shared-options.server.js";
 import { sameProduct } from "./same-product.js";
+import { MAX_SIZE_ROWS, pictureChecker, planSizePictures, sizeRows } from "./size-pictures.server.js";
 import { readWorkbook } from "./spreadsheet.server.js";
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -58,7 +59,7 @@ function groupsPreview(product, sheetGroups) {
  * the sheet would change: { cfsProductId, productId, title, current, product }, with the
  * product as loaded from Shopify and as built from the sheet.
  */
-export async function prepareImport(graphql, bytes) {
+export async function prepareImport(graphql, bytes, { inspect } = {}) {
   const nothing = (preview) => ({ preview, plans: [] });
   if (bytes.length > MAX_FILE_BYTES)
     return nothing(refused("The file is larger than 5 MB"));
@@ -99,6 +100,13 @@ export async function prepareImport(graphql, bytes) {
       ),
     );
   }
+  if (sheet.sizes.length > MAX_SIZE_ROWS) {
+    return nothing(refused(`The Sizes sheet has more than ${MAX_SIZE_ROWS} rows; split the file`));
+  }
+  const sizes = sizeRows(sheet.sizes, new Set(ids));
+  errors.push(...sizes.errors);
+  const check = pictureChecker(inspect);
+
   const found = await findProducts(
     graphql,
     ids.filter((id) => rows.has(id)),
@@ -120,6 +128,7 @@ export async function prepareImport(graphql, bytes) {
       groups: [],
       removed: [],
       warnings: [],
+      pictures: [],
       unchanged: false,
     };
     products.push(entry);
@@ -141,7 +150,15 @@ export async function prepareImport(graphql, bytes) {
     const built = buildProduct({ cfsProductId: id, groups, choices }, current);
     errors.push(...built.errors.map((e) => ({ ...e, product: id })));
     if (!built.product) continue;
-    builtOf.set(id, { current, product: built.product });
+    const planned = await planSizePictures(graphql, {
+      cfsProductId: id,
+      rows: sizes.rows.filter((r) => r.cfsProductId === id),
+      built: built.product,
+      check,
+    });
+    errors.push(...planned.errors);
+    entry.pictures = planned.pictures;
+    builtOf.set(id, { current, product: built.product, pictures: planned.add });
 
     const keptIds = new Set(built.product.options.map((o) => o.cfsId));
     const { ready, problems, fromCents } = checkProduct(built.product);
@@ -187,7 +204,7 @@ export async function prepareImport(graphql, bytes) {
     entry.problems = errors.filter((e) => e.product === entry.cfsProductId);
     const built = builtOf.get(entry.cfsProductId);
     if (!built || entry.problems.length || !entry.check?.ready) continue;
-    entry.unchanged = sameProduct(built.current, built.product);
+    entry.unchanged = !built.pictures.length && sameProduct(built.current, built.product);
     if (!entry.unchanged) {
       plans.push({
         cfsProductId: entry.cfsProductId,

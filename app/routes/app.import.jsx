@@ -276,6 +276,44 @@ function changedCount(products) {
 const isReady = (product) =>
   product.problems.length === 0 && product.check?.ready === true;
 
+/** Where each size picture will show, so a wrong decision is seen before importing. */
+function SizePictures({ pictures }) {
+  const gallery = (p) => {
+    if (!p.gallery) return p.drawing ? "No (drawing)" : "No (set in sheet)";
+    if (p.kept) return "Size already has a picture, which is kept";
+    return p.drawing ? "Yes (set in sheet)" : "Yes (photo)";
+  };
+  return (
+    <s-section heading={`Size pictures (${pictures.length})`} padding="none">
+      <s-table>
+        <s-table-header-row>
+          <s-table-header listSlot="primary">Size</s-table-header>
+          <s-table-header listSlot="labeled">Picture</s-table-header>
+          <s-table-header listSlot="labeled">In product gallery</s-table-header>
+        </s-table-header-row>
+        <s-table-body>
+          {pictures.map((picture) => (
+            <s-table-row key={picture.sizeId}>
+              <s-table-cell>{picture.sizeTitle}</s-table-cell>
+              <s-table-cell>
+                <img
+                  src={picture.url}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  width="60"
+                  height="60"
+                  style={{ objectFit: "contain" }}
+                />
+              </s-table-cell>
+              <s-table-cell>{gallery(picture)}</s-table-cell>
+            </s-table-row>
+          ))}
+        </s-table-body>
+      </s-table>
+    </s-section>
+  );
+}
+
 function ProductPreview({ product }) {
   const sizes = sizesOf(product);
   const ready = isReady(product);
@@ -330,6 +368,7 @@ function ProductPreview({ product }) {
           {product.removed.join(", ")}
         </s-banner>
       )}
+      {product.pictures?.length > 0 && <SizePictures pictures={product.pictures} />}
       {/* A scrolling area must be focusable so it can be scrolled from the keyboard. */}
       {product.groups.length > 0 && (
         <div
@@ -490,9 +529,9 @@ export default function OptionsImport() {
       <s-section>
         <s-stack direction="block" gap="base">
           <s-paragraph>
-            Upload an Excel sheet with a Groups sheet and a Choices sheet. For
-            every product in the sheet, its options become exactly what the
-            sheet says. Preview first: nothing in the shop changes until you
+            Upload an Excel sheet with a Groups sheet and a Choices sheet, and
+            a Sizes sheet if sizes have pictures. For every product in the
+            sheet, its options become exactly what the sheet says. Preview first: nothing in the shop changes until you
             press Import.
           </s-paragraph>
           <s-stack direction="inline" gap="base">
