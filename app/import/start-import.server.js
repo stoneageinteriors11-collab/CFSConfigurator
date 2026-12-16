@@ -17,8 +17,10 @@ function addPublishing(plans, preview, choice, only) {
     ...all.filter((p) => !planned.has(p.cfsProductId) && (p.resourceId ?? p.productId)).map((p) => ({ ...p, publishOnly: true })),
   );
   const isCollection = (p) => String(p.cfsProductId).startsWith("Collection: ");
+  const hold = new Set(choice.hold ?? []);
   for (const [i, plan] of plans.entries())
-    if (isCollection(plan) === collections) plans[i] = { ...plan, publish: choice };
+    if (isCollection(plan) === collections && !hold.has(plan.cfsProductId))
+      plans[i] = { ...plan, publish: { active: choice.active, channels: choice.channels } };
 }
 
 /**

@@ -309,7 +309,8 @@ export async function buildFiles(data, { works, isDrawing = async () => false })
 
   // Numbered in the order they are uploaded: collections, then products, then their options.
   const files = [];
-  const collections = await collectionRows(used, data.ranges, check);
+  const skip = new Set(data.skipCollections ?? []);
+  const collections = await collectionRows([...used].filter((name) => !skip.has(name)), data.ranges, check);
   if (collections.length)
     files.push({ name: "1-collections.xlsx", bytes: await writeWorkbook([], [], [], { collections }) });
   let written = 0;
@@ -324,5 +325,5 @@ export async function buildFiles(data, { works, isDrawing = async () => false })
     if (batch.groups.length)
       files.push({ name: `3-options${part}.xlsx`, bytes: await writeWorkbook(batch.groups, batch.choices, batch.sizes) });
   }
-  return { files, written, problems, warnings };
+  return { files, written, problems, warnings, collections: collections.map((c) => c.Name) };
 }

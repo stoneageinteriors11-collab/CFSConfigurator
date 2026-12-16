@@ -36,7 +36,8 @@ export async function listChannels(graphql) {
 export function publishChoice(form) {
   const active = form.get("active") === "1";
   const channels = form.getAll("channel").filter((id) => String(id).startsWith("gid://shopify/Publication/"));
-  return active || channels.length ? { active, channels } : null;
+  const hold = form.getAll("hold");
+  return active || channels.length ? { active, channels, ...(hold.length ? { hold } : {}) } : null;
 }
 
 async function write(graphql, mutation, variables, name, { sleep }) {

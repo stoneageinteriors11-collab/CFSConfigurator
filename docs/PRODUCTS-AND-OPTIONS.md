@@ -161,6 +161,8 @@ files were received on 16 December 2026:
   sheets create draft products and unpublished automatic collections (by tag), then set options.
 - Built: the Import page has Products, Options and Collections tabs, each with export. Uploading
   an exported file updates text and prices (blank keeps a value, `-` clears it); photos stay.
+- Built: bulk upload, on the "Convert from CFS" tab. It converts and imports 20 products at a
+  time from the browser, and can be run again safely.
 - Built: on import, choice and size pictures are copied into Shopify's Files. Products can be
   made active and published from the Import page. Until that copy is made, drawings load from the
   old CFS site and would stop showing if it closed.

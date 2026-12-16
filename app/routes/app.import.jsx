@@ -687,7 +687,7 @@ export default function ImportPage() {
         </s-stack>
       </s-section>
       {/* A new panel per tab, so one tab's file and preview never show under another. */}
-      {tab ? <ImportPanel key={tab.id} tab={tab} canWrite={canWrite} channels={channels} vendors={vendors} /> : <ConvertPanel />}
+      {tab ? <ImportPanel key={tab.id} tab={tab} canWrite={canWrite} channels={channels} vendors={vendors} /> : <ConvertPanel canWrite={canWrite} channels={channels} />}
     </s-page>
   );
 }

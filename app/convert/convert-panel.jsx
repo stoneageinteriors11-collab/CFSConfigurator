@@ -1,11 +1,12 @@
 // The "Convert from CFS" tab: reads the CFS files here in the browser, sends the app only the
 // rows of the chosen products, and offers the upload files it makes.
 import { useState } from "react";
+import { BulkSection } from "./bulk-section.jsx";
 import { csvParser } from "./csv.js";
 import { FILES, rowPicker, rowsFor } from "./pick.js";
 
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-const MAX_IDS = 5000;
+const MAX_IDS = 40000;
 // What the app converts in one request.
 const PER_BATCH = 100;
 const BOX = { font: "inherit", padding: "6px 8px", borderRadius: "8px", border: "1px solid #8a8a8a" };
@@ -88,7 +89,7 @@ function Result({ result }) {
   );
 }
 
-export function ConvertPanel() {
+export function ConvertPanel({ canWrite, channels }) {
   const [files, setFiles] = useState({});
   const [text, setText] = useState("");
   const [mode, setMode] = useState("sale");
@@ -98,32 +99,63 @@ export function ConvertPanel() {
   const ids = [...new Set(text.split(/[\s,;]+/).filter(Boolean))];
   const ready = FILES.every((f) => f.optional || files[f.key]) && ids.length > 0 && ids.length <= MAX_IDS;
 
+  /** The rows of the chosen products from the chosen files. */
+  const read = async () => {
+    const data = { ids, mode };
+    const chosen = new Set(ids);
+    let titles = new Set();
+    // The ranges file is last: it is filtered by the ranges of the chosen products.
+    for (const file of FILES) {
+      setStatus(`Reading ${file.label}…`);
+      const picker = rowPicker(file.key, { ids: chosen, titles });
+      data[file.key] = files[file.key] ? await readRows(files[file.key], picker) : [];
+      if (file.key === "shopify") titles = new Set(data.shopify.map((r) => r["Mapped Range Name"].trim()));
+    }
+    setStatus(null);
+    return data;
+  };
+
+  const send = async (data) => {
+    const response = await fetch("/app/import/convert", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body)
+      throw new Error(body?.errors?.join("; ") ?? `The app answered ${response.status}; try again`);
+    return body;
+  };
+
+  const prepare = async () => {
+    const data = await read();
+    return (batch, skipCollections) => send({ ...rowsFor(data, batch), skipCollections });
+  };
+
+  const allFromExport = async () => {
+    setStatus("Reading the Shopify export…");
+    const found = new Set();
+    await readRows(files.shopify, {
+      rows: [],
+      add: (row) => {
+        const id = /^UD-(\d+)/.exec(row["Variant SKU"])?.[1];
+        if (id) found.add(id);
+      },
+    });
+    setText([...found].join(", "));
+    setStatus(null);
+  };
+
   const convert = async () => {
     setError(null);
     setResult(null);
     try {
-      const data = { ids, mode };
-      const chosen = new Set(ids);
-      let titles = new Set();
-      // The ranges file is last: it is filtered by the ranges of the chosen products.
-      for (const file of FILES) {
-        setStatus(`Reading ${file.label}…`);
-        const picker = rowPicker(file.key, { ids: chosen, titles });
-        data[file.key] = files[file.key] ? await readRows(files[file.key], picker) : [];
-        if (file.key === "shopify") titles = new Set(data.shopify.map((r) => r["Mapped Range Name"].trim()));
-      }
+      const data = await read();
       const batches = Math.ceil(ids.length / PER_BATCH);
       const total = { files: [], written: 0, problems: [], warnings: [] };
       for (let i = 0; i < batches; i += 1) {
         setStatus(`Converting and checking pictures${batches > 1 ? `, batch ${i + 1} of ${batches}` : ""}. This can take a few minutes…`);
-        const response = await fetch("/app/import/convert", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(rowsFor(data, ids.slice(i * PER_BATCH, (i + 1) * PER_BATCH))),
-        });
-        const body = await response.json().catch(() => null);
-        if (!response.ok || !body)
-          throw new Error(body?.errors?.join("; ") ?? `The app answered ${response.status}; try again`);
+        const body = await send(rowsFor(data, ids.slice(i * PER_BATCH, (i + 1) * PER_BATCH)));
         const prefix = batches > 1 ? `batch${String(i + 1).padStart(2, "0")}-` : "";
         total.files.push(...body.files.map((file) => ({ ...file, name: prefix + file.name })));
         total.written += body.written;
@@ -166,6 +198,13 @@ export function ConvertPanel() {
             </span>
             <textarea rows={3} style={BOX} value={text} onChange={(e) => setText(e.target.value)} placeholder="35210, 87792" />
           </label>
+          {files.shopify && (
+            <s-stack direction="inline" gap="base">
+              <s-button onClick={() => allFromExport().catch((problem) => setError(problem.message))}>
+                Use every product in the Shopify export
+              </s-button>
+            </s-stack>
+          )}
           <label style={LABEL}>
             <span>Prices</span>
             <select style={BOX} value={mode} onChange={(e) => setMode(e.target.value)}>
@@ -188,6 +227,14 @@ export function ConvertPanel() {
         </s-stack>
       </s-section>
       {result && <Result result={result} />}
+      <BulkSection
+        ids={ids}
+        ready={ready}
+        canWrite={canWrite}
+        channels={channels}
+        prepare={prepare}
+        saveProblems={saveProblems}
+      />
     </>
   );
 }

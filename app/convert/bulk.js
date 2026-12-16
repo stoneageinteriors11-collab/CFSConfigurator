@@ -1,0 +1,129 @@
+// Uploads a long list of products a batch at a time: convert, then preview and import each file,
+// exactly as staff would by hand. Runs in the browser. Running it again is safe, because what is
+// already in the shop and unchanged is skipped.
+
+export const BULK_BATCH = 20;
+const TRIES = 4;
+const PAUSE_MS = 10000;
+const POLL_MS = 3000;
+
+const TAB_OF = { 1: "collections", 2: "products", 3: "options" };
+const NOTHING = "Nothing to import";
+const BUSY = "Another import is running";
+
+const messages = (errors) => [...new Set(errors.map((e) => e.message ?? e))].join("; ");
+
+/** Thrown for a file the shop will not take; ids are the products to leave out, if it says which. */
+class Refused extends Error {
+  constructor(errors) {
+    super(messages(errors));
+    this.byProduct = new Map();
+    for (const error of errors)
+      if (error.product) this.byProduct.set(error.product, [...(this.byProduct.get(error.product) ?? []), error.message]);
+  }
+}
+
+/** Previews until the file is ready: Shopify's search can trail behind what was just created. */
+async function ready(api, file, tab, wait) {
+  for (let attempt = 1; ; attempt += 1) {
+    const preview = await api.preview(file, tab);
+    if (preview.importable) return preview;
+    if (attempt >= TRIES) throw new Refused(preview.errors);
+    await wait(PAUSE_MS);
+  }
+}
+
+/** Imports one file and waits for it. Returns the run's results, empty when nothing changed. */
+async function importFile(api, file, tab, publish, wait) {
+  await ready(api, file, tab, wait);
+  let started;
+  for (;;) {
+    started = await api.start(file, tab, publish);
+    if (!started.errors?.some((e) => e.startsWith(BUSY))) break;
+    await wait(PAUSE_MS);
+  }
+  if (!started.runId) {
+    if (started.errors.some((e) => e.startsWith(NOTHING))) return [];
+    throw new Error(messages(started.errors));
+  }
+  for (;;) {
+    await wait(POLL_MS);
+    // A poll that fails is only missed; the import carries on in the app.
+    const run = await api.run(started.runId).catch(() => null);
+    if (run && run.status !== "running") return run.results;
+  }
+}
+
+/** One batch. publish: { active, channels } or null. Returns { uploaded, problems, collections }. */
+async function uploadBatch(api, ids, { publish, done, wait }) {
+  const problems = [];
+  const left = new Set(ids);
+  const collections = [];
+  for (;;) {
+    if (!left.size) return { uploaded: 0, problems, collections };
+    const converted = await api.convert([...left], done);
+    for (const problem of converted.problems) {
+      problems.push({ id: problem.id, name: problem.name, reason: problem.reason });
+      left.delete(problem.id);
+    }
+    try {
+      const failed = new Map();
+      const note = (results) => {
+        for (const r of results)
+          if (r.status !== "imported" || r.ready === false) failed.set(r.cfsProductId, { id: r.cfsProductId, name: r.title, reason: r.message });
+      };
+      for (const file of converted.files) {
+        const tab = TAB_OF[file.name[0]];
+        const channels = tab === "collections" && publish?.channels.length ? { active: false, channels: publish.channels } : null;
+        note(await importFile(api, file, tab, channels, wait));
+        if (tab === "collections") collections.push(...(converted.collections ?? []));
+      }
+      // Made visible last, once options are on, and never for a product that had a problem.
+      // Shopify's search must have caught up, or a new product would be taken as missing.
+      if (publish) await wait(PAUSE_MS);
+      if (publish)
+        for (const file of converted.files.filter((f) => TAB_OF[f.name[0]] === "products"))
+          note(await importFile(api, file, "products", { ...publish, hold: [...failed.keys()] }, wait));
+      problems.push(...failed.values());
+      return { uploaded: [...left].filter((id) => !failed.has(id)).length, problems, collections };
+    } catch (error) {
+      const bad = [...(error.byProduct ?? [])].filter(([id]) => left.has(id));
+      if (!bad.length) {
+        for (const id of left) problems.push({ id, name: "", reason: error.message });
+        return { uploaded: 0, problems, collections };
+      }
+      // The shop refuses these; the rest of the batch goes again without them.
+      for (const [id, reasons] of bad) {
+        problems.push({ id, name: "", reason: [...new Set(reasons)].join("; ") });
+        left.delete(id);
+      }
+      await wait(PAUSE_MS);
+    }
+  }
+}
+
+/**
+ * api: { convert(ids, skipCollections), preview(file, tab), start(file, tab, publish), run(id) }.
+ * onProgress gets { done, total, uploaded, problems } after each batch. stopped() ends the run
+ * before the next batch.
+ */
+export async function bulkUpload(api, ids, { publish = null, onProgress, stopped = () => false, wait }) {
+  const progress = { done: 0, total: ids.length, uploaded: 0, problems: [] };
+  // Collections made in this run, so a later batch cannot make one a second time.
+  const made = new Set();
+  for (let at = 0; at < ids.length && !stopped(); at += BULK_BATCH) {
+    const batch = ids.slice(at, at + BULK_BATCH);
+    let result;
+    try {
+      result = await uploadBatch(api, batch, { publish, done: [...made], wait });
+    } catch (error) {
+      result = { uploaded: 0, collections: [], problems: batch.map((id) => ({ id, name: "", reason: error.message })) };
+    }
+    result.collections.forEach((name) => made.add(name));
+    progress.done += batch.length;
+    progress.uploaded += result.uploaded;
+    progress.problems = [...progress.problems, ...result.problems];
+    onProgress?.({ ...progress });
+  }
+  return progress;
+}
