@@ -552,9 +552,9 @@
     "semantic_hash": ""
   },
   "app/pricing/choices-request.server.js": {
-    "mtime": 1795160010.6560004,
-    "seen": 1795160212.7864501,
-    "ast_hash": "1594b6d0d326678e998719fccb69f315",
+    "mtime": 1797406207.7740405,
+    "seen": 1797406323.677843,
+    "ast_hash": "7d18a74a718c0f50e793a38117afddf3",
     "semantic_hash": ""
   },
   "app/routes/proxy.choices.jsx": {
@@ -564,9 +564,9 @@
     "semantic_hash": ""
   },
   "test/pricing/choices-request.test.js": {
-    "mtime": 1794398747.278746,
-    "seen": 1794398790.8301902,
-    "ast_hash": "0fd4a5cb36b108176cbd21efe7ed6b69",
+    "mtime": 1797406254.5508983,
+    "seen": 1797406323.677843,
+    "ast_hash": "65037de16d2578463ac75e3e9e14951d",
     "semantic_hash": ""
   },
   "docs/acceptance-results.json": {
@@ -999,6 +999,12 @@
     "mtime": 1797403845.4079902,
     "seen": 1797403972.1973755,
     "ast_hash": "e8f3e4ff989b4d259b74ec8811f168d9",
+    "semantic_hash": ""
+  },
+  "docs/PRODUCTS-AND-OPTIONS.md": {
+    "mtime": 1797405307.6725006,
+    "seen": 1797406323.677843,
+    "ast_hash": "82270b05d435520778cb009cc453ea40",
     "semantic_hash": ""
   },
   "package-lock.json": {

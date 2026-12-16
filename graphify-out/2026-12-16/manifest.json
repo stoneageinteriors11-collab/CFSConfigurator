@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1794478625.7162392,
-    "seen": 1794478892.3144212,
-    "ast_hash": "60aacc2115a035247322c2c5a62bd78a",
+    "mtime": 1797403512.5705173,
+    "seen": 1797403972.1973755,
+    "ast_hash": "fee7266125b3a24c6e136e25770a77bb",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -582,15 +582,15 @@
     "semantic_hash": ""
   },
   "app/import/spreadsheet.server.js": {
-    "mtime": 1794919764.8796992,
-    "seen": 1794919974.4100525,
-    "ast_hash": "6f0d5e90014ae90fb49c4412dbe3542d",
+    "mtime": 1797403657.149567,
+    "seen": 1797403972.1973755,
+    "ast_hash": "52b22f59b6087e0d96afc5e72ab9ad24",
     "semantic_hash": ""
   },
   "test/import/spreadsheet.test.js": {
-    "mtime": 1794919795.5258622,
-    "seen": 1794919974.4100525,
-    "ast_hash": "2c31cb16f10362dc2f814d2d554980bf",
+    "mtime": 1797403657.1505673,
+    "seen": 1797403972.1973755,
+    "ast_hash": "a7176e622a162a6eb97d7e79d1d3896e",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-11-12-option-importer-preview.md": {
@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "app/import/preview.server.js": {
-    "mtime": 1794918062.6780732,
-    "seen": 1794919974.4100525,
-    "ast_hash": "f6e132dac5fa704b02c4d2156e57acdd",
+    "mtime": 1797403657.2298586,
+    "seen": 1797403972.1973755,
+    "ast_hash": "0ba28059aa4bd455ddcc7d7752123d9d",
     "semantic_hash": ""
   },
   "test/import/preview.test.js": {
@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "app/routes/app.import.jsx": {
-    "mtime": 1794896465.456427,
-    "seen": 1794896855.4309063,
-    "ast_hash": "805a1fd708f0939d60d164ebb09a5cc1",
+    "mtime": 1797403657.3429158,
+    "seen": 1797403972.1973755,
+    "ast_hash": "d3c16a83832ee6dd1ef6bb7722a99247",
     "semantic_hash": ""
   },
   "app/routes/app.import.sample.jsx": {
@@ -768,9 +768,9 @@
     "semantic_hash": ""
   },
   "app/import/import-run.server.js": {
-    "mtime": 1797400092.0803142,
-    "seen": 1797400118.6349616,
-    "ast_hash": "851a72785d3be6fee27f412e75dcdeda",
+    "mtime": 1797403657.261917,
+    "seen": 1797403972.1973755,
+    "ast_hash": "1cd00b1107956dba3c4f601fba5d4c14",
     "semantic_hash": ""
   },
   "test/import/import-run.test.js": {
@@ -971,10 +971,40 @@
     "ast_hash": "cd6133a2aba735925a23ff5b7a372c75",
     "semantic_hash": ""
   },
+  "app/import/picture-check.server.js": {
+    "mtime": 1797403845.4079902,
+    "seen": 1797403972.1973755,
+    "ast_hash": "6077c9934af83cf85160ef28324688e4",
+    "semantic_hash": ""
+  },
+  "app/import/size-pictures.server.js": {
+    "mtime": 1797403656.386866,
+    "seen": 1797403972.1973755,
+    "ast_hash": "d0405e252d96c9010762aae96427f73d",
+    "semantic_hash": ""
+  },
+  "test/import/picture-check.test.js": {
+    "mtime": 1797403844.9405808,
+    "seen": 1797403972.1973755,
+    "ast_hash": "a9b8c708a4657bd75ca4306450a99c00",
+    "semantic_hash": ""
+  },
+  "test/import/size-pictures.test.js": {
+    "mtime": 1797403622.374301,
+    "seen": 1797403972.1973755,
+    "ast_hash": "c51b03f85f7097489bf743b73e7703ea",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-16-size-picture-rule-design.md": {
+    "mtime": 1797403845.4079902,
+    "seen": 1797403972.1973755,
+    "ast_hash": "e8f3e4ff989b4d259b74ec8811f168d9",
+    "semantic_hash": ""
+  },
   "package-lock.json": {
-    "mtime": 1794478625.944232,
-    "seen": 1794478892.3144212,
-    "ast_hash": "31b29c36f87ba2d85f093422aceb5390",
+    "mtime": 1797403512.7785363,
+    "seen": 1797403972.198377,
+    "ast_hash": "95c6edd1ba8bc2613ccf6fb5327cfc2d",
     "semantic_hash": ""
   }
 }

@@ -100,3 +100,9 @@ test("pictures are added to their sizes in one call", async () => {
   const refusing = async () => ({ json: async () => ({ data: { productVariantsBulkUpdate: { userErrors: [{ message: "no" }] } } }) });
   assert.deepEqual(await addVariantPictures(refusing, "p1", items), ["Size pictures were not added: no"]);
 });
+
+test("a new product is labelled after its Shopify option, such as Handle", async () => {
+  const fresh = { ...naturalGold, ordinary: true, variantOptions: [{ name: "Handle" }] };
+  const { plans } = await run(undefined, [fresh]);
+  assert.equal(plans[0].product.workflow.model_label, "Handle");
+});

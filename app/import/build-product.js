@@ -183,7 +183,7 @@ function costsFor(choice, existing) {
   return result;
 }
 
-function workflowFor(kept, groups) {
+function workflowFor(kept, groups, optionName) {
   const sorted = [...groups].sort((a, b) => a.order - b.order);
   const addOn = groups.find((g) => g.kind === "accessory");
   const pricing = { ...(kept?.pricing ?? {}) };
@@ -191,7 +191,7 @@ function workflowFor(kept, groups) {
 
   const workflow = {};
   if (kept?.mode !== undefined) workflow.mode = kept.mode;
-  workflow.model_label = kept?.model_label ?? "Size";
+  workflow.model_label = kept?.model_label ?? optionName ?? "Size";
   workflow.ordered = groups.some((g) => g.after);
   workflow.filters = kept?.filters ?? [];
   // With no "Choose after", a group either opens at once ("") or waits for the size ("$model").
@@ -308,7 +308,7 @@ export function buildProduct(
   const product = {
     ...rest,
     modelCards,
-    workflow: workflowFor(shopifyProduct.workflow, groups),
+    workflow: workflowFor(shopifyProduct.workflow, groups, shopifyProduct.optionName),
     options,
     optionCosts,
   };

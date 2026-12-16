@@ -34,6 +34,7 @@ const PRODUCT_QUERY = `#graphql
       id
       title
       handle
+      variantOptions: options { name }
       status
       publishedAt
       featuredMedia { preview { image { url } } }
@@ -92,6 +93,8 @@ export async function loadConfigurableProduct(graphql, productId) {
   if (!product || product.variants.pageInfo.hasNextPage) return null;
 
   const shared = {
+    // The product's one option, such as Size or Handle: the page asks the shopper to choose it.
+    ...(product.variantOptions?.length === 1 ? { optionName: product.variantOptions[0].name } : {}),
     productId: product.id,
     title: product.title,
     handle: product.handle,

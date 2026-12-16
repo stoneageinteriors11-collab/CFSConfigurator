@@ -6,6 +6,7 @@ const asShopify = (p) => ({
   title: p.title,
   handle: p.handle ?? "",
   featuredMedia: null,
+  variantOptions: p.variantOptions,
   variants: { pageInfo: { hasNextPage: false }, nodes: p.variants },
   modelCards: p.ordinary ? null : { value: JSON.stringify(p.modelCards) },
   workflow: p.ordinary ? null : { value: JSON.stringify(p.workflow) },
