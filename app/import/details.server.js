@@ -29,6 +29,7 @@ const DETAIL = `#graphql
           barcodes(first: 1) { nodes { value } }
           inventoryItem { unitCost { amount } measurement { weight { value unit } } }
           selectedOptions { name value }
+          media(first: 1) { nodes { preview { image { url } } } }
         }
       }
     }

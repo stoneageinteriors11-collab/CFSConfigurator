@@ -76,13 +76,14 @@ export function productDiff(product, current) {
   }
   Object.assign(fields, seoChanges(changes, product, current.seo));
 
+  const sheetNames = String(product.optionName ?? "Size").split(";").map((n) => n.trim()).filter(Boolean);
   const single = current.options.length === 1 ? current.options[0] : null;
   const renames = [];
   let optionName;
-  if (single && product.optionNameGiven)
+  // "Color; Size" names two options, so it is not a new name for the one option there is.
+  if (single && product.optionNameGiven && sheetNames.length === 1)
     optionName = changed(changes, "Option name", product.optionNameGiven, single.name);
 
-  const sheetNames = String(product.optionName ?? "Size").split(";").map((n) => n.trim()).filter(Boolean);
   /** { option name (lower case): value } for a sheet row. */
   const valuesOf = (row) => {
     const parts = sheetNames.length > 1 ? (row.name ?? "").split(" / ") : [row.name ?? ""];
@@ -141,7 +142,9 @@ export function productDiff(product, current) {
     if (Object.keys(item).length) update.inventoryItem = item;
     if (Object.keys(update).length) variants.push({ id: match.id, ...update });
 
-    if (row.name && row.name !== CLEAR && row.name !== match.title) {
+    // With an option still to be added, the names are "Colour / Size" and the shop's are not yet.
+    const namesPending = sheetNames.length > current.options.length;
+    if (!namesPending && row.name && row.name !== CLEAR && row.name !== match.title) {
       const value = single?.optionValues.find((v) => v.name === match.selectedOptions[0]?.value);
       if (!value) problems.push(`${match.title}: rename this size in Shopify, as the product has more than one option`);
       else {

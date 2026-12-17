@@ -9,6 +9,7 @@ import { staffFrom } from "../import/staff.server.js";
 import { listVendors } from "../import/details.server.js";
 import { MAX_FILE_BYTES, previewImport } from "../import/preview.server.js";
 import { writesAllowed } from "../import/import-run.server.js";
+import { HelpersSection } from "../import/helpers-panel.jsx";
 import { StockPanel } from "../import/stock-panel.jsx";
 import { listLocations } from "../import/stock.server.js";
 import { ConvertPanel } from "../convert/convert-panel.jsx";
@@ -613,6 +614,7 @@ function ImportPanel({ tab, canWrite, channels, vendors }) {
       </s-section>
 
       <ExportSection tab={tab.id} vendors={vendors} />
+      {tab.id === "products" && <HelpersSection canWrite={canWrite} />}
 
       {result && (
         <s-section>
