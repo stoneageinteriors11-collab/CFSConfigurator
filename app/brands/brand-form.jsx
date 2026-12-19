@@ -89,7 +89,7 @@ function Section({ section }) {
 
 async function post(form) {
   try {
-    const response = await fetch("/app/brands", { method: "POST", body: form });
+    const response = await fetch("/app/brands/action", { method: "POST", body: form });
     return (await response.json().catch(() => null)) ?? { errors: [`The app answered ${response.status}`] };
   } catch {
     return { errors: ["The app could not be reached; try again"] };

@@ -1266,9 +1266,9 @@
     "semantic_hash": ""
   },
   "app/brands/metaobject.server.js": {
-    "mtime": 1797600426.1184807,
-    "seen": 1797662580.2194364,
-    "ast_hash": "7bbced416ea484866ba0e312a1253207",
+    "mtime": 1797664126.720357,
+    "seen": 1797664281.0033524,
+    "ast_hash": "4ebaffa868f1615087e1b8374d8e7643",
     "semantic_hash": ""
   },
   "app/brands/rules.js": {
@@ -1296,9 +1296,9 @@
     "semantic_hash": ""
   },
   "test/brands/metaobject.test.js": {
-    "mtime": 1797600425.96454,
-    "seen": 1797662580.232452,
-    "ast_hash": "e9d79799adca31234a631139a3f839a0",
+    "mtime": 1797664126.7213564,
+    "seen": 1797664281.0043538,
+    "ast_hash": "8dacf537d56847de82cee22f6c87d98c",
     "semantic_hash": ""
   },
   "test/brands/rules.test.js": {

@@ -1266,9 +1266,9 @@
     "semantic_hash": ""
   },
   "app/brands/metaobject.server.js": {
-    "mtime": 1797664126.720357,
-    "seen": 1797664281.0033524,
-    "ast_hash": "4ebaffa868f1615087e1b8374d8e7643",
+    "mtime": 1797664579.6036773,
+    "seen": 1797664793.8937602,
+    "ast_hash": "39644e3b5218227e37ef751a06a8958c",
     "semantic_hash": ""
   },
   "app/brands/rules.js": {
@@ -1296,9 +1296,9 @@
     "semantic_hash": ""
   },
   "test/brands/metaobject.test.js": {
-    "mtime": 1797664126.7213564,
-    "seen": 1797664281.0043538,
-    "ast_hash": "8dacf537d56847de82cee22f6c87d98c",
+    "mtime": 1797664579.6036773,
+    "seen": 1797664793.8937602,
+    "ast_hash": "29e76ab7b8700dc2af52739f2455bf06",
     "semantic_hash": ""
   },
   "test/brands/rules.test.js": {
@@ -1338,8 +1338,8 @@
     "semantic_hash": ""
   },
   "test/brands/shop-brands.test.js": {
-    "mtime": 1797663542.5876105,
-    "seen": 1797663629.971526,
+    "mtime": 1797664579.6046822,
+    "seen": 1797664793.8937602,
     "ast_hash": "bf52d9737069b03613967d1d8ab35030",
     "semantic_hash": ""
   },

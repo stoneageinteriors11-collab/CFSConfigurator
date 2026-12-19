@@ -1,7 +1,7 @@
 # Graph Report - cfs-configurator  (2026-12-19)
 
 ## Corpus Check
-- 220 files · ~156,440 words
+- 220 files · ~156,484 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 14 file(s) not represented in the graph (top: (none) 8, .toml 3, .css 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `292c6556`
+- Built from commit: `e9e3bf62`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -433,7 +433,7 @@ Nodes (8): cheapestSelection(), CHECKED_PRODUCTS_QUERY, checkProduct(), checkPro
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `exceljs` connect `app.brands.jsx` to `spreadsheet.server.js`, `package.json`, `Server Rendering Runtime`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+  _High betweenness centrality (0.040) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `prepareImport()` (e.g. with `Task 2: Mark products the sheet does not change` and `Task 3: Check shared options against live products`) actually correct?**
   _`prepareImport()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `npx`, `@shopify/dev-mcp`, `npx` to the rest of the system?**
