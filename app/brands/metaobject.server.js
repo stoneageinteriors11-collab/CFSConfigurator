@@ -1,8 +1,9 @@
-// Sends the shopper-facing part of a brand to Shopify as a metaobject (type cfs_brand), and puts
+// Sends the shopper-facing part of a brand to Shopify as a metaobject (type $app:cfs_brand), and puts
 // brand pictures into Shopify's Files. Needs the write_metaobjects and write_files scopes.
 import { callShopify } from "../import/shopify-writes.server.js";
 
-export const TYPE = "cfs_brand";
+// "$app:" makes the type the app's own, so no other app can have taken the name.
+export const TYPE = "$app:cfs_brand";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 // key -> [Shopify type, the name the brand form uses]
@@ -74,6 +75,8 @@ export async function ensureDefinition(graphql) {
       type: TYPE,
       name: "CFS brand",
       displayNameKey: "name",
+      // Staff can see and edit the entries in admin, and the theme can read them.
+      access: { admin: "MERCHANT_READ_WRITE", storefront: "PUBLIC_READ" },
       fieldDefinitions: FIELDS.map(([key, type]) => ({ key, type, name: key.replaceAll("_", " ") })),
     },
   });

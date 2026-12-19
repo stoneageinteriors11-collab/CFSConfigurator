@@ -1284,9 +1284,9 @@
     "semantic_hash": ""
   },
   "app/routes/app.brands.jsx": {
-    "mtime": 1797663566.190324,
-    "seen": 1797663629.971526,
-    "ast_hash": "9288d27443170bccb792457a6d85ef31",
+    "mtime": 1797663973.108824,
+    "seen": 1797664031.8152514,
+    "ast_hash": "aa667ebe7a77517af9cae893377b6849",
     "semantic_hash": ""
   },
   "test/brands/fields.test.js": {

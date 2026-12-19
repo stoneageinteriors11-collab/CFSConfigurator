@@ -18,6 +18,8 @@ test("the definition is made once, and left alone when it exists", async () => {
   const none = fake({ CfsBrandDefinition: { metaobjectDefinitionByType: null }, CfsMakeBrandDefinition: { metaobjectDefinitionCreate: { userErrors: [] } } });
   await ensureDefinition(none.graphql);
   assert.deepEqual(none.calls.map((c) => c.name), ["CfsBrandDefinition", "CfsMakeBrandDefinition"]);
+  assert.equal(none.calls[1].variables.definition.type, "$app:cfs_brand");
+  assert.equal(none.calls[1].variables.definition.access.storefront, "PUBLIC_READ");
   const keys = none.calls[1].variables.definition.fieldDefinitions.map((f) => f.key);
   for (const key of ["name", "brand_id", "logo", "details", "categories"]) assert.ok(keys.includes(key), key);
   const there = fake({ CfsBrandDefinition: { metaobjectDefinitionByType: { id: "gid://d/1" } } });
