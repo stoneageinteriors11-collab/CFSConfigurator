@@ -1,9 +1,9 @@
-// Sends the shopper-facing part of a brand to Shopify as a metaobject (type $app:cfs_brand), and puts
+// Sends the shopper-facing part of a brand to Shopify as a metaobject (type cfs_brand), and puts
 // brand pictures into Shopify's Files. Needs the write_metaobjects and write_files scopes.
 import { callShopify } from "../import/shopify-writes.server.js";
 
-// "$app:" makes the type the app's own, so no other app can have taken the name.
-export const TYPE = "$app:cfs_brand";
+// Made by hand in Shopify admin (the app may only write entries), so other apps can read it too.
+export const TYPE = "cfs_brand";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 // key -> [Shopify type, the name the brand form uses]
@@ -36,11 +36,6 @@ const FIELDS = [
 const FIND = `#graphql
   query CfsBrandDefinition { metaobjectDefinitionByType(type: "${TYPE}") { id } }`;
 
-const MAKE = `#graphql
-  mutation CfsMakeBrandDefinition($definition: MetaobjectDefinitionCreateInput!) {
-    metaobjectDefinitionCreate(definition: $definition) { userErrors { message } }
-  }`;
-
 const SAVE = `#graphql
   mutation CfsSaveBrand($handle: MetaobjectHandleInput!, $metaobject: MetaobjectUpsertInput!) {
     metaobjectUpsert(handle: $handle, metaobject: $metaobject) {
@@ -66,21 +61,17 @@ const refuse = (errors) => {
   if (errors?.length) throw new Error(errors.map((e) => e.message).join("; "));
 };
 
-/** Makes the cfs_brand definition when the shop has none. */
+/** The fields the cfs_brand type needs, as "key (type)", for the message when it is missing. */
+export const FIELD_LIST = FIELDS.map(([key, type]) => `${key} (${type})`);
+
+/** Checks the cfs_brand type exists. It is made by hand in Shopify admin; the app only writes entries. */
 export async function ensureDefinition(graphql) {
   const found = await callShopify(graphql, FIND, {});
   if (found.metaobjectDefinitionByType) return;
-  const made = await callShopify(graphql, MAKE, {
-    definition: {
-      type: TYPE,
-      name: "CFS brand",
-      displayNameKey: "name",
-      // Staff can see and edit the entries in admin, and the theme can read them.
-      access: { admin: "MERCHANT_READ_WRITE", storefront: "PUBLIC_READ" },
-      fieldDefinitions: FIELDS.map(([key, type]) => ({ key, type, name: key.replaceAll("_", " ") })),
-    },
-  });
-  refuse(made.metaobjectDefinitionCreate.userErrors);
+  throw new Error(
+    `The metaobject type "${TYPE}" does not exist yet. In Shopify admin go to Settings, Custom data, Metaobjects, ` +
+      `add a definition with the type "${TYPE}" and these fields: ${FIELD_LIST.join(", ")}`,
+  );
 }
 
 const asText = (value) => (Array.isArray(value) ? JSON.stringify(value) : String(value));

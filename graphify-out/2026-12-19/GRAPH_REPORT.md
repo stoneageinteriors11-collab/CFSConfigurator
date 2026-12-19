@@ -1,7 +1,7 @@
 # Graph Report - cfs-configurator  (2026-12-19)
 
 ## Corpus Check
-- 220 files · ~156,412 words
+- 220 files · ~156,440 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 14 file(s) not represented in the graph (top: (none) 8, .toml 3, .css 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `dd16ba2a`
+- Built from commit: `292c6556`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -104,19 +104,19 @@
 7. `authenticate` - 26 edges
 8. `runPlans()` - 24 edges
 9. `readWorkbook()` - 22 edges
-10. `checkProduct()` - 20 edges
+10. `quoteConfiguration()` - 20 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Task 2: Check and type each row` --references--> `checkRows()`  [INFERRED]
-  docs/superpowers/plans/2026-11-12-option-importer-preview.md → app/import/check-rows.js
 - `Task 3: Check shared options against live products` --references--> `prepareImport()`  [INFERRED]
   docs/superpowers/plans/2026-11-12-option-importer-write.md → app/import/preview.server.js
+- `Task 2: Check and type each row` --references--> `checkRows()`  [INFERRED]
+  docs/superpowers/plans/2026-11-12-option-importer-preview.md → app/import/check-rows.js
 - `Task 1: Read entry IDs and option codes from Shopify` --references--> `fakeShop()`  [INFERRED]
   docs/superpowers/plans/2026-11-12-option-importer-write.md → test/import/fake-shop.js
-- `Task 2: Database table and store` --references--> `nextBrandId()`  [INFERRED]
-  docs/superpowers/plans/2026-12-18-brands-page.md → app/brands/rules.js
-- `Task 3: Fields, validation and the split` --references--> `image()`  [INFERRED]
-  docs/superpowers/plans/2026-12-18-brands-page.md → app/brands/fields.js
+- `Option importer, stage 1 (read-only preview) Implementation Plan` --references--> `loadConfigurableProduct()`  [INFERRED]
+  docs/superpowers/plans/2026-11-12-option-importer-preview.md → app/pricing/load-product.server.js
+- `Task 3: Build a product's option data, and turn it back into rows` --references--> `loadConfigurableProduct()`  [INFERRED]
+  docs/superpowers/plans/2026-11-12-option-importer-preview.md → app/pricing/load-product.server.js
 
 ## Import Cycles
 - None detected.
@@ -432,16 +432,16 @@ Nodes (8): cheapestSelection(), CHECKED_PRODUCTS_QUERY, checkProduct(), checkPro
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `scripts` connect `NPM Scripts` to `package.json`?**
-  _High betweenness centrality (0.034) - this node is a cross-community bridge._
+- **Why does `exceljs` connect `app.brands.jsx` to `spreadsheet.server.js`, `package.json`, `Server Rendering Runtime`?**
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `prepareImport()` (e.g. with `Task 2: Mark products the sheet does not change` and `Task 3: Check shared options against live products`) actually correct?**
   _`prepareImport()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `npx`, `@shopify/dev-mcp`, `npx` to the rest of the system?**
   _28 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.10526315789473684 - nodes in this community are weakly interconnected._
-- **Why does `exceljs` connect `app.brands.jsx` to `spreadsheet.server.js`, `package.json`, `Server Rendering Runtime`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+- **Why does `scripts` connect `NPM Scripts` to `package.json`?**
+  _High betweenness centrality (0.034) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `loadConfigurableProduct()` (e.g. with `Option importer, stage 1 (read-only preview) Implementation Plan` and `Task 3: Build a product's option data, and turn it back into rows`) actually correct?**
   _`loadConfigurableProduct()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Server Rendering Runtime` be split into smaller, more focused modules?**

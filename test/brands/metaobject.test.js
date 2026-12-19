@@ -14,14 +14,10 @@ function fake(answers) {
   return { graphql, calls };
 }
 
-test("the definition is made once, and left alone when it exists", async () => {
-  const none = fake({ CfsBrandDefinition: { metaobjectDefinitionByType: null }, CfsMakeBrandDefinition: { metaobjectDefinitionCreate: { userErrors: [] } } });
-  await ensureDefinition(none.graphql);
-  assert.deepEqual(none.calls.map((c) => c.name), ["CfsBrandDefinition", "CfsMakeBrandDefinition"]);
-  assert.equal(none.calls[1].variables.definition.type, "$app:cfs_brand");
-  assert.equal(none.calls[1].variables.definition.access.storefront, "PUBLIC_READ");
-  const keys = none.calls[1].variables.definition.fieldDefinitions.map((f) => f.key);
-  for (const key of ["name", "brand_id", "logo", "details", "categories"]) assert.ok(keys.includes(key), key);
+test("a missing type is reported with its fields, and an existing one is left alone", async () => {
+  const none = fake({ CfsBrandDefinition: { metaobjectDefinitionByType: null } });
+  await assert.rejects(ensureDefinition(none.graphql), /type "cfs_brand" does not exist.*brand_id \(number_integer\).*logo \(file_reference\)/s);
+  assert.deepEqual(none.calls.map((c) => c.name), ["CfsBrandDefinition"]);
   const there = fake({ CfsBrandDefinition: { metaobjectDefinitionByType: { id: "gid://d/1" } } });
   await ensureDefinition(there.graphql);
   assert.deepEqual(there.calls.map((c) => c.name), ["CfsBrandDefinition"]);
