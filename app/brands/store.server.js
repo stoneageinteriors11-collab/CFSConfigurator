@@ -1,26 +1,29 @@
-// Brands made in the app, kept in the database. The existing CFS brands are listed from a file.
-import { cfsBrands, nextBrandId, sameName } from "./rules.js";
+// Brands made in the app, kept in the database until Shopify has them. The list of brands as a
+// whole comes from Shopify (see shop-brands.server.js).
+import { nextBrandId, sameName } from "./rules.js";
 
 const TRIES = 5;
 
-/** CFS brands first, then the ones made here, each with its Shopify state. */
+/** The brands saved here, each with its Shopify state. */
 export async function listBrands(db, shop) {
   const made = await db.brand.findMany({ where: { shop }, orderBy: { brandId: "asc" } });
-  return [
-    ...cfsBrands.map((b) => ({ brandId: b.id, name: b.name, shopifyId: null, syncError: null, fromCfs: true })),
-    ...made
-      .sort((a, b) => a.brandId - b.brandId)
-      .map((b) => ({ brandId: b.brandId, name: b.name, shopifyId: b.shopifyId ?? null, syncError: b.syncError ?? null, fromCfs: false })),
-  ];
+  return made
+    .sort((a, b) => a.brandId - b.brandId)
+    .map((b) => ({ brandId: b.brandId, name: b.name, shopifyId: b.shopifyId ?? null, syncError: b.syncError ?? null }));
 }
 
-/** Saves a new brand under the next free ID. Returns { brandId }. */
-export async function createBrand(db, shop, { name, data, createdBy = null }) {
+/**
+ * Saves a new brand under the next free ID. known: the brands already in Shopify, [{ brandId, name }],
+ * so the ID follows them and the name is not taken twice. Returns { brandId }.
+ */
+export async function createBrand(db, shop, { name, data, createdBy = null, known = [] }) {
   const trimmed = String(name ?? "").trim();
+  if (known.some((b) => sameName(b.name, trimmed))) throw new Error(`A brand called "${trimmed}" already exists`);
   for (let attempt = 1; attempt <= TRIES; attempt += 1) {
-    const existing = await listBrands(db, shop);
-    if (existing.some((b) => sameName(b.name, trimmed))) throw new Error(`A brand called "${trimmed}" already exists`);
-    const brandId = nextBrandId(existing.map((b) => b.brandId));
+    const saved = await listBrands(db, shop);
+    if (saved.some((b) => sameName(b.name, trimmed))) throw new Error(`A brand called "${trimmed}" already exists`);
+    const ids = [...known, ...saved].map((b) => b.brandId).filter((id) => id !== null);
+    const brandId = nextBrandId(ids);
     try {
       await db.brand.create({ data: { shop, brandId, name: trimmed, data, createdBy } });
       return { brandId };

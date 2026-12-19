@@ -8,16 +8,30 @@ import { staffFrom } from "../import/staff.server.js";
 import { BrandPage } from "../brands/brand-form.jsx";
 import { SECTIONS, splitBrand, validateBrand } from "../brands/fields.js";
 import { ensureDefinition, syncBrand, uploadImage } from "../brands/metaobject.server.js";
-import { nextBrandId } from "../brands/rules.js";
+import { mergeBrands, nextBrandId } from "../brands/rules.js";
+import { listShopBrands, loadCfsBrands, readBrandFile } from "../brands/shop-brands.server.js";
 import { createBrand, listBrands, markSynced } from "../brands/store.server.js";
+import { listVendors } from "../import/details.server.js";
+import { MAX_FILE_BYTES } from "../import/preview.server.js";
 
 const FIELDS = SECTIONS.flatMap((s) => s.fields);
 const refuse = (errors) => Response.json({ errors: [].concat(errors) }, { status: 400 });
 
+/** The brands as Shopify has them (its vendors and cfs_brand entries) plus the ones saved here. */
+async function allBrands(admin, shop) {
+  const [inShopify, saved, vendors] = await Promise.all([
+    listShopBrands(admin.graphql),
+    listBrands(prisma, shop),
+    listVendors(admin.graphql),
+  ]);
+  return { inShopify, brands: mergeBrands(inShopify, saved, vendors), vendors };
+}
+
 export const loader = async ({ request }) => {
-  const { session } = await authenticate.admin(request);
-  const brands = await listBrands(prisma, session.shop);
-  return { canWrite: writesAllowed(session.shop), brands, nextId: nextBrandId(brands.map((b) => b.brandId)) };
+  const { admin, session } = await authenticate.admin(request);
+  const { brands } = await allBrands(admin, session.shop);
+  const ids = brands.map((b) => b.brandId).filter((id) => id !== null);
+  return { canWrite: writesAllowed(session.shop), brands, nextId: nextBrandId(ids) };
 };
 
 /** Reads the form: text, ticks, categories, and which pictures were chosen. */
@@ -52,6 +66,16 @@ export const action = async ({ request }) => {
   if (!writesAllowed(session.shop)) return refuse("Saving is not switched on for this store");
   const form = await request.formData();
 
+  if (form.get("intent") === "load") {
+    const file = form.get("file");
+    if (!file || typeof file === "string" || file.size === 0) return refuse("Choose the CFS brands file first");
+    if (file.size > MAX_FILE_BYTES) return refuse("The file is larger than 5 MB");
+    // eslint-disable-next-line no-undef
+    const read = await readBrandFile(Buffer.from(await file.arrayBuffer()), file.name);
+    if (read.errors.length) return refuse(read.errors.slice(0, 10));
+    return Response.json({ loaded: await loadCfsBrands(admin.graphql, read.rows) });
+  }
+
   if (form.get("intent") === "sync") {
     const brandId = Number(form.get("brandId"));
     const row = await prisma.brand.findFirst({ where: { shop: session.shop, brandId } });
@@ -79,10 +103,12 @@ export const action = async ({ request }) => {
   const { shopper, internal } = splitBrand(values);
   let brandId;
   try {
+    const { inShopify, vendors } = await allBrands(admin, session.shop);
     ({ brandId } = await createBrand(prisma, session.shop, {
       name: values.name,
       data: { shopper, internal, images },
       createdBy: staffFrom(session, sessionToken).name,
+      known: [...inShopify, ...vendors.map((name) => ({ brandId: null, name }))],
     }));
   } catch (error) {
     return refuse(error.message);

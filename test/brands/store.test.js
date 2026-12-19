@@ -27,36 +27,36 @@ function fakeDb(rows = [], { clash = 0 } = {}) {
   };
 }
 
-test("the first new brand is 385 and the next 386", async () => {
+const shopBrands = [{ brandId: 6, name: "Rauch" }, { brandId: 400, name: "Far Ahead" }];
+
+test("a new brand takes the next ID after the brands in Shopify and the ones saved here", async () => {
   const db = fakeDb();
-  assert.deepEqual(await createBrand(db, "s", { name: "Alpha", data: {} }), { brandId: 385 });
-  assert.deepEqual(await createBrand(db, "s", { name: "Beta", data: {} }), { brandId: 386 });
+  assert.deepEqual(await createBrand(db, "s", { name: "Alpha", data: {}, known: shopBrands }), { brandId: 401 });
+  assert.deepEqual(await createBrand(db, "s", { name: "Beta", data: {}, known: shopBrands }), { brandId: 402 });
+  assert.deepEqual(await createBrand(fakeDb(), "s", { name: "First", data: {}, known: [] }), { brandId: 385 });
 });
 
-test("a name that exists, in any capitals, is refused, for CFS brands too", async () => {
+test("a name that exists, in any capitals, is refused", async () => {
   const db = fakeDb();
-  await createBrand(db, "s", { name: "Alpha", data: {} });
-  await assert.rejects(createBrand(db, "s", { name: " ALPHA ", data: {} }), /"ALPHA" already exists/);
-  await assert.rejects(createBrand(db, "s", { name: "rauch", data: {} }), /already exists/);
+  await createBrand(db, "s", { name: "Alpha", data: {}, known: [] });
+  await assert.rejects(createBrand(db, "s", { name: " ALPHA ", data: {}, known: [] }), /"ALPHA" already exists/);
+  await assert.rejects(createBrand(db, "s", { name: "rauch", data: {}, known: shopBrands }), /already exists/);
 });
 
 test("when two people save at once the second takes the next ID", async () => {
   const db = fakeDb([], { clash: 1 });
-  assert.deepEqual(await createBrand(db, "s", { name: "Gamma", data: {} }), { brandId: 386 });
+  assert.deepEqual(await createBrand(db, "s", { name: "Gamma", data: {}, known: [] }), { brandId: 386 });
 });
 
 test("it gives up after five clashes", async () => {
-  await assert.rejects(createBrand(fakeDb([], { clash: 9 }), "s", { name: "Delta", data: {} }), /try again/);
+  await assert.rejects(createBrand(fakeDb([], { clash: 9 }), "s", { name: "Delta", data: {}, known: [] }), /try again/);
 });
 
-test("the list has the CFS brands first, then the new ones, and their Shopify state", async () => {
+test("the saved brands are listed with their Shopify state", async () => {
   const db = fakeDb();
-  await createBrand(db, "s", { name: "Alpha", data: {} });
+  await createBrand(db, "s", { name: "Alpha", data: {}, known: [] });
   await markSynced(db, "s", 385, { error: "Shopify said no" });
-  const list = await listBrands(db, "s");
-  assert.equal(list[0].fromCfs, true);
-  assert.equal(list.length, 176);
-  assert.deepEqual(list.at(-1), { brandId: 385, name: "Alpha", shopifyId: null, syncError: "Shopify said no", fromCfs: false });
+  assert.deepEqual(await listBrands(db, "s"), [{ brandId: 385, name: "Alpha", shopifyId: null, syncError: "Shopify said no" }]);
   await markSynced(db, "s", 385, { shopifyId: "gid://m/1" });
-  assert.equal((await listBrands(db, "s")).at(-1).syncError, null);
+  assert.equal((await listBrands(db, "s"))[0].syncError, null);
 });

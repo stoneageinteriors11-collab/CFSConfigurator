@@ -97,16 +97,19 @@ async function post(form) {
 }
 
 function BrandList({ brands, canWrite, onSync, syncing }) {
-  const made = brands.filter((b) => !b.fromCfs);
+  const noId = brands.filter((b) => b.brandId === null).length;
   return (
     <s-section heading={`Brands (${brands.length})`}>
-      <s-paragraph>The {brands.length - made.length} CFS brands are listed for reference. {made.length} added here.</s-paragraph>
+      <s-paragraph>
+        The vendors in Shopify and the brands added here.
+        {noId > 0 && ` ${noId} vendors have no Brand ID yet; load the CFS brands file below to give them one.`}
+      </s-paragraph>
       <div style={{ maxHeight: "320px", overflow: "auto", fontSize: "13px" }}>
         {[...brands].reverse().map((b) => (
-          <div key={b.brandId} style={{ display: "flex", gap: "12px", padding: "4px 0", borderBottom: "1px solid #eee" }}>
-            <span style={{ width: "48px", color: "#6d7175" }}>{b.brandId}</span>
+          <div key={b.brandId ?? `vendor-${b.name}`} style={{ display: "flex", gap: "12px", padding: "4px 0", borderBottom: "1px solid #eee" }}>
+            <span style={{ width: "48px", color: "#6d7175" }}>{b.brandId ?? "–"}</span>
             <span style={{ flex: 1 }}>{b.name}</span>
-            {!b.fromCfs && b.syncError && (
+            {b.syncError && (
               <span style={{ color: "#c0392b" }}>
                 Not in Shopify yet: {b.syncError}{" "}
                 {canWrite && (
@@ -119,6 +122,55 @@ function BrandList({ brands, canWrite, onSync, syncing }) {
           </div>
         ))}
       </div>
+    </s-section>
+  );
+}
+
+function LoadBrands({ canWrite, onLoaded }) {
+  const input = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [answer, setAnswer] = useState(null);
+  const load = async () => {
+    const file = input.current?.files?.[0];
+    if (!file) return setAnswer({ errors: ["Choose the CFS brands file first"] });
+    setBusy(true);
+    setAnswer(null);
+    const form = new FormData();
+    form.set("intent", "load");
+    form.set("file", file);
+    setAnswer(await post(form));
+    setBusy(false);
+    onLoaded();
+  };
+  return (
+    <s-section heading="Load CFS brands">
+      <s-paragraph>
+        Once: gives each existing brand its CFS Brand ID in Shopify. Choose the CFS brands export (.xlsx or .csv). It
+        needs the columns iBrandId and vTitle. Loading it again changes nothing that is already right.
+      </s-paragraph>
+      <input ref={input} type="file" accept=".xlsx,.csv" />
+      <div style={{ marginTop: "8px" }}>
+        <s-button loading={busy || undefined} disabled={!canWrite || undefined} onClick={load}>
+          Load CFS brands
+        </s-button>
+      </div>
+      {answer?.errors && (
+        <s-banner tone="critical" heading="Nothing was loaded">
+          <s-unordered-list>
+            {answer.errors.map((e) => (
+              <s-list-item key={e}>{e}</s-list-item>
+            ))}
+          </s-unordered-list>
+        </s-banner>
+      )}
+      {answer?.loaded && (
+        <s-banner
+          tone={answer.loaded.failed.length ? "warning" : "success"}
+          heading={`${answer.loaded.made} brands are in Shopify${answer.loaded.failed.length ? `, ${answer.loaded.failed.length} failed` : ""}`}
+        >
+          {answer.loaded.failed.slice(0, 10).join("; ")}
+        </s-banner>
+      )}
     </s-section>
   );
 }
@@ -200,6 +252,7 @@ export function BrandPage({ canWrite, brands, nextId }) {
         </form>
       </s-section>
       <BrandList brands={brands} canWrite={canWrite} onSync={sync} syncing={syncing} />
+      <LoadBrands canWrite={canWrite} onLoaded={() => revalidator.revalidate()} />
     </s-page>
   );
 }
