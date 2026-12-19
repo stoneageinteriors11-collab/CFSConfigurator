@@ -1,7 +1,7 @@
 // Option import runs: who may write, one run at a time, a backup before each product is
 // changed, a result per product, and Restore (which is a run that writes a backup back).
 import { isDeepStrictEqual } from "node:util";
-import { buildProduct } from "./build-product.js";
+import { buildProduct, sizeIdOf } from "./build-product.js";
 import { createCollection, createProduct } from "./catalog.server.js";
 import { loadProductDetail, updateCollection, updateProduct } from "./details.server.js";
 import { productDiff } from "./update.js";
@@ -121,7 +121,7 @@ async function optionsPlan(graphql, plan, productId) {
   if (!built.product) throw new Error(built.errors.map((e) => e.message).join("; "));
   const pictures = [];
   for (const picture of sizePictures) {
-    const variant = live.variants.find((v) => v.sku?.endsWith(`-${plan.cfsProductId}-${picture.sizeId}`));
+    const variant = live.variants.find((v) => sizeIdOf(v.sku, plan.cfsProductId) === picture.sizeId);
     if (!variant) continue;
     built.product.modelCards[variant.sku] = { ...built.product.modelCards[variant.sku], image: picture.url };
     if (picture.gallery) pictures.push({ variantId: variant.id, url: picture.url });

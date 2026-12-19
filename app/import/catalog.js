@@ -1,6 +1,8 @@
 // The Products, Variants and Collections sheets: checks their text and turns a product into
 // what Shopify's productSet takes. No Shopify calls here.
 
+import { parseSku } from "./sku.js";
+
 const MONEY = /^\d+(\.\d{1,2})?$/;
 const YES_NO = { "": true, yes: true, no: false };
 
@@ -80,7 +82,7 @@ export function checkCatalog({ products = [], variants = [], collections = [] })
     const madeToOrder = YES_NO[answer];
     if (madeToOrder === undefined) bad('"Made to order" must be Yes, No or blank');
     if (product.variants.some((v) => v.sizeId === sizeId)) bad(`Size ${sizeId} is listed twice`);
-    if (values.SKU && !/^(CFS|UD|CFS-TYPE)-\d+(-\d+)?$/.test(values.SKU)) bad('"SKU" must look like UD-123 or UD-123-456');
+    if (values.SKU && !parseSku(values.SKU)) bad('"SKU" must look like UD-123-456 or CFSBRAND-0001-0001');
     if (values.SKU && product.variants.some((v) => v.sku === values.SKU)) bad(`SKU ${values.SKU} is listed twice`);
     if (values.Name && product.variants.some((v) => v.name === values.Name)) bad(`The name "${values.Name}" is listed twice`);
     product.variants.push({

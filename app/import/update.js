@@ -1,18 +1,18 @@
 // What an upload would change on a product or collection already in the shop, and the rows an
 // export gives. A blank cell leaves a value as it is; "-" clears it. No Shopify calls here.
 import { codeMetafield, toHtml } from "./catalog.js";
+import { parseSku } from "./sku.js";
 
 const CLEAR = "-";
 // Excel holds 32,767 characters in a cell; a longer text is left blank, so it stays as it is.
 const MAX_CELL = 32000;
 const KG = { KILOGRAMS: 1, GRAMS: 0.001, POUNDS: 0.45359237, OUNCES: 0.028349523125 };
-const SKU = /^(?:CFS|UD|CFS-TYPE)-(\d+)(?:-(\d+))?$/;
 
 /** A variant's product ID and size ID. A product's only variant may have no size ID: it is size 1. */
 function skuOf(variant, only) {
-  const [, id, size] = SKU.exec(variant.sku ?? "") ?? [];
-  if (!id || (!size && !only)) return null;
-  return { id, size: size ?? "1" };
+  const parsed = parseSku(variant.sku);
+  if (!parsed || (!parsed.size && !only)) return null;
+  return { id: parsed.key, size: parsed.size ?? "1" };
 }
 
 const fixed = (value) => (value === null || value === undefined || value === "" ? "" : Number(value).toFixed(2));

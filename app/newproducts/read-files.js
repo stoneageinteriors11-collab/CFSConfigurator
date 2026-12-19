@@ -43,12 +43,12 @@ export function readProductRows(csv) {
 }
 
 /**
- * Variant file -> { blocks: [{ title, titleRow, rows }], errors }. A block is a title row (text in
- * Option, no ID, no price) and the size rows under it. Size rows with no title row make a block of
- * their own, and a different product ID or SKU starts a new block. A blank row ends a block.
+ * Rows under title rows. A block is a title row (text in Option, no ID, no price) and the rows under
+ * it. Rows with no title row above make a block of their own, and a different product ID or SKU
+ * starts a new block. A blank row ends a block.
  */
-export function readVariantRows(csv) {
-  const { rows: raw, errors } = parse(csv, ["iProduct Id", "Option", "Price"]);
+function readBlocks(csv, required, shape, what) {
+  const { rows: raw, errors } = parse(csv, required);
   if (errors.length) return { blocks: [], errors };
   const blocks = [];
   let current = null;
@@ -67,13 +67,26 @@ export function readVariantRows(csv) {
       blocks.push(current);
     }
     if (!product && !current.titleRow) {
-      errors.push(`Row ${row}: this size has no product (no title row above it and no product ID or SKU)`);
+      errors.push(`Row ${row}: this ${what} has no product (no title row above it and no product ID or SKU)`);
       return;
     }
-    current.rows.push({ row, product, name, price, cost: text(values.CostPrice), order: text(values.DisplayOrder), sku: text(values.vSKU), raw: values });
+    current.rows.push({ row, product, name, price, cost: text(values.CostPrice), order: text(values.DisplayOrder), ...shape(values), raw: values });
   });
   return { blocks: blocks.filter((b) => b.rows.length || b.title), errors };
 }
+
+/** Variant file -> { blocks: [{ title, titleRow, rows }], errors }. */
+export const readVariantRows = (csv) =>
+  readBlocks(csv, ["iProduct Id", "Option", "Price"], (values) => ({ sku: text(values.vSKU) }), "size");
+
+/** Type 2 file (ottoman, fabric and other choices) -> the same kind of blocks. */
+export const readOptionRows = (csv) =>
+  readBlocks(
+    csv,
+    ["iProduct Id", "Option", "Price", "headerTxt"],
+    (values) => ({ group: text(values.headerTxt), step: text(values.steps), parents: text(values.iProAttrParentId), image: text(values.vImage_att) }),
+    "choice",
+  );
 
 /** Gallery file -> { blocks: [{ rows: [{ row, product, image }] }], errors }, a blank row ending a block. */
 export function readGalleryRows(csv) {

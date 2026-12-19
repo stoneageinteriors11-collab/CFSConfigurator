@@ -2,6 +2,7 @@
 // and a SKU, every size a variant SKU, ties the sizes and pictures to their products, and checks
 // the lot. Pure: Shopify's facts come in as arguments.
 import { brandPrefix } from "../brands/rules.js";
+import { isProductKey } from "../import/sku.js";
 import { highestSkuNumber, productSku, variantSku } from "./numbers.js";
 
 const squash = (text) => String(text ?? "").trim().replace(/\s+/g, " ").toLowerCase();
@@ -13,7 +14,7 @@ const money = (text) => (text === "" || !isNumber(text) ? "" : Number(text).toFi
  * takenSkus: SKUs already in the shop. highestByPrefix: { CFSRAUCH: 11638 }. nextId(): a new
  * Product ID. pictures: Map of file name to URL for the pictures found in Shopify Files.
  */
-export function prepare({ products, variantBlocks, galleryBlocks, brands, takenSkus, highestByPrefix, nextId, pictures }) {
+export function prepare({ products, variantBlocks, galleryBlocks, optionBlocks = [], brands, takenSkus, highestByPrefix, nextId, pictures }) {
   const problems = [];
   const brandById = new Map(brands.map((b) => [b.brandId, b]));
   const out = products.map((p) => ({ ...p, brand: brandById.get(p.brandId) ?? null }));
@@ -48,6 +49,8 @@ export function prepare({ products, variantBlocks, galleryBlocks, brands, takenS
       counters[prefix] = Math.max(highestByPrefix[prefix] ?? 0, highestSkuNumber(prefix, out.map((o) => o.sku)));
   }
   for (const p of out) {
+    if (p.sku && p.prefix && !/^CFS[A-Z0-9]+-\d+$/.test(p.sku))
+      problems.push(`Row ${p.row}: the SKU "${p.sku}" must look like ${p.prefix}-001 (CFS, the brand in capitals, a dash, a number)`);
     if (!p.productId) p.productId = String(nextId());
     if (!p.sku && p.prefix) p.sku = productSku(p.prefix, ++counters[p.prefix]);
   }
@@ -60,9 +63,11 @@ export function prepare({ products, variantBlocks, galleryBlocks, brands, takenS
   // Which product a block belongs to: a typed ID or SKU, the title row's text, or the order.
   const byId = new Map(out.map((p) => [p.productId, p]));
   const bySku = new Map(out.filter((p) => p.sku).map((p) => [squash(p.sku), p]));
+  const viaSizes = new Map();
   const titleMatch = (text) => {
     const key = squash(text);
     if (!key) return null;
+    if (viaSizes.has(key)) return viaSizes.get(key);
     const found = out.filter((p) => [p.sku, p.code, p.title].some((v) => v && squash(v) === key));
     return found.length === 1 ? found[0] : null;
   };
@@ -101,6 +106,7 @@ export function prepare({ products, variantBlocks, galleryBlocks, brands, takenS
     if (!hit) return { ...block, productId: "", rows: block.rows };
     const { product, how } = hit;
     sized.add(product);
+    if (block.title) viaSizes.set(squash(block.title), product);
     pairings.push({ block: block.title, product: product.title, how });
     const names = new Set();
     const rows = block.rows.map((r, i) => {
@@ -118,6 +124,86 @@ export function prepare({ products, variantBlocks, galleryBlocks, brands, takenS
   });
   for (const p of out) if (!sized.has(p)) problems.push(`"${p.title}" (row ${p.row}) has no sizes`);
 
+  // Type 2 rows: groups and choices, on the product's own SKU. Sizes are named by ID or by name.
+  const options = { groups: [], choices: [] };
+  const optionPairs = pair(
+    optionBlocks,
+    (b) => b.rows.find((r) => r.product)?.product ?? "",
+    (b) => b.title,
+    (b) => (b.title ? `Choices under "${b.title}" (row ${b.titleRow})` : `Choices in row ${b.rows[0]?.row}`),
+  );
+  let optionPictures = 0;
+  optionBlocks.forEach((block, at) => {
+    const hit = optionPairs.get(at);
+    if (!hit) return;
+    const { product } = hit;
+    if (!isProductKey(product.sku)) return void problems.push(`"${product.title}" has choices, but its SKU "${product.sku}" is not like CFSMALIVING-001`);
+    const sizes = variants.filter((v) => v.productId === product.productId);
+    const sizeOf = (token) => (/^\d+$/.test(token) ? sizes.find((v) => String(v.index) === token) : sizes.find((v) => squash(v.name) === squash(token)));
+    const groupsHere = new Map();
+    const choicesHere = new Map();
+    for (const r of block.rows) {
+      if (!r.group) { problems.push(`Row ${r.row}: this choice has no group (headerTxt)`); continue; }
+      if (!r.name) { problems.push(`Row ${r.row}: a choice has no name`); continue; }
+      if (!isNumber(r.price)) { problems.push(`Row ${r.row}: the price "${r.price}" is not a number`); continue; }
+      if (r.cost && !isNumber(r.cost)) { problems.push(`Row ${r.row}: the cost "${r.cost}" is not a number`); continue; }
+      const step = Number.isFinite(Number(r.step)) && r.step !== "" ? Number(r.step) : 99;
+      if (!groupsHere.has(squash(r.group))) groupsHere.set(squash(r.group), { name: r.group, step });
+      else groupsHere.get(squash(r.group)).step = Math.min(groupsHere.get(squash(r.group)).step, step);
+      const tokens = r.parents.split(/[,;]/).map((s) => s.trim()).filter(Boolean);
+      const ids = [];
+      for (const token of tokens) {
+        const size = sizeOf(token);
+        if (size) ids.push(String(size.index));
+        else problems.push(`Row ${r.row}: the size "${token}" is not a size of "${product.title}"`);
+      }
+      const key = `${squash(r.group)}\n${squash(r.name)}`;
+      if (!choicesHere.has(key)) choicesHere.set(key, { group: r.group, name: r.name, order: [], image: "", perSize: new Map(), all: null });
+      const choice = choicesHere.get(key);
+      if (/^\d+$/.test(r.order) && Number(r.order) >= 1) choice.order.push(Number(r.order));
+      if (r.image && !choice.image) {
+        const url = pictures.get(r.image);
+        if (url) (choice.image = url, optionPictures++);
+        else problems.push(`Row ${r.row}: the picture "${r.image}" was not found in Shopify Files`);
+      }
+      if (!ids.length) choice.all = { price: r.price, cost: r.cost };
+      for (const id of ids) {
+        if (choice.perSize.has(id)) problems.push(`Row ${r.row}: "${r.name}" is listed twice for size ${id}`);
+        else choice.perSize.set(id, { price: r.price, cost: r.cost });
+      }
+    }
+    const byStep = [...groupsHere.values()].sort((a, b) => a.step - b.step);
+    byStep.forEach((g, i) =>
+      options.groups.push({ "CFS product ID": product.sku, Group: g.name, "Display order": i + 1, Required: "Yes", "Choose after": i ? byStep[i - 1].name : "", Type: "Choose one", "Max quantity": "" }),
+    );
+    for (const c of choicesHere.values()) {
+      const ids = [...c.perSize.keys()].sort((a, b) => Number(a) - Number(b));
+      const prices = ids.map((id) => money(c.perSize.get(id).price));
+      const costs = ids.map((id) => money(c.perSize.get(id).cost));
+      const base = ids.length ? prices : [money(c.all.price)];
+      const same = new Set(prices).size <= 1;
+      const costSame = new Set(costs).size <= 1;
+      options.choices.push({
+        "CFS product ID": product.sku,
+        Group: c.group,
+        Choice: c.name,
+        "Display order": c.order.length ? Math.min(...c.order) : "",
+        "Price (£)": ids.length ? (same ? prices[0] : prices.reduce((a, b) => (Number(a) <= Number(b) ? a : b))) : base[0],
+        Sizes: ids.join(";"),
+        "Size prices": same ? "" : ids.map((id, i) => `${id}=${prices[i]}`).join(";"),
+        "CFS choice ID": "",
+        "Option code": "",
+        "Image URL": c.image,
+        Details: "",
+        "Inside colour": "",
+        "Cost price": ids.length ? (costSame ? costs[0] : costs.reduce((a, b) => (Number(a) <= Number(b) ? a : b))) : money(c.all.cost),
+        "Size cost prices": costSame ? "" : ids.map((id, i) => `${id}=${costs[i]}`).join(";"),
+        "Supplier cost price": "",
+        "Size supplier cost prices": "",
+      });
+    }
+  });
+
   // Pictures: the thumb, then the gallery, looked up in Shopify Files.
   const galleryPairs = pair(
     galleryBlocks,
@@ -132,7 +218,7 @@ export function prepare({ products, variantBlocks, galleryBlocks, brands, takenS
     names.get(hit.product).push(...block.rows.filter((r) => r.image).map((r) => ({ image: r.image, row: r.row })));
     return { ...block, productId: hit.product.productId };
   });
-  let found = 0;
+  let found = optionPictures;
   const photos = new Map();
   for (const [p, list] of names) {
     const urls = [];
@@ -181,7 +267,8 @@ export function prepare({ products, variantBlocks, galleryBlocks, brands, takenS
     galleryBlocks: annotatedGallery,
     workbook,
     problems,
-    counts: { products: out.length, variants: variants.length, pictures: found },
+    options,
+    counts: { products: out.length, variants: variants.length, pictures: found, groups: options.groups.length, choices: options.choices.length },
   };
 }
 
@@ -199,12 +286,13 @@ export function filledFiles(result) {
   for (const p of result.products) products.push(line(productHeaders, { ...p.extra, "Product ID": p.productId, SKU: p.sku }));
 
   const variantHeaders = Object.keys(result.variantBlocks.find((b) => b.titleRaw)?.titleRaw ?? result.variantBlocks[0]?.rows[0]?.raw ?? {});
+  for (const name of ["iProAttrId", "vSKU"]) if (!variantHeaders.includes(name)) variantHeaders.push(name);
   const variants = [variantHeaders.join(",")];
   const blank = variantHeaders.map(() => "").join(",");
   result.variantBlocks.forEach((block, i) => {
     if (i > 0) variants.push(blank);
     if (block.titleRaw) variants.push(line(variantHeaders, block.titleRaw));
-    for (const r of block.rows) variants.push(line(variantHeaders, { ...r.raw, "iProduct Id": block.productId || r.product, vSKU: r.sku }));
+    block.rows.forEach((r, n) => variants.push(line(variantHeaders, { ...r.raw, "iProduct Id": block.productId || r.product, vSKU: r.sku, iProAttrId: String(n + 1) })));
   });
 
   const galleryHeaders = Object.keys(result.galleryBlocks[0]?.rows[0]?.raw ?? { ProductId: 1, Image: 1 });

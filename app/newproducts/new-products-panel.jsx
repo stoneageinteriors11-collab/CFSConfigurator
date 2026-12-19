@@ -15,14 +15,15 @@ function save(name, text, type = "text/csv") {
   URL.revokeObjectURL(url);
 }
 
-const toFile = (base64) => {
+const toFile = (base64, name) => {
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  return new File([bytes], "new-products.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  return new File([bytes], name, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 };
 
 export function NewProductsPanel({ canWrite }) {
-  const refs = { products: useRef(null), variants: useRef(null), gallery: useRef(null) };
+  const refs = { products: useRef(null), variants: useRef(null), gallery: useRef(null), options: useRef(null) };
   const importer = useFetcher();
+  const optionImporter = useFetcher();
   const [busy, setBusy] = useState(false);
   const [prepared, setPrepared] = useState(null);
 
@@ -42,8 +43,13 @@ export function NewProductsPanel({ canWrite }) {
 
   const startImport = () => {
     const form = new FormData();
-    form.set("file", toFile(prepared.workbookBase64));
+    form.set("file", toFile(prepared.workbookBase64, "new-products.xlsx"));
     importer.submit(form, { method: "post", action: "/app/import?tab=products&intent=import", encType: "multipart/form-data" });
+  };
+  const startOptions = () => {
+    const form = new FormData();
+    form.set("file", toFile(prepared.optionsBase64, "new-product-options.xlsx"));
+    optionImporter.submit(form, { method: "post", action: "/app/import?tab=options&intent=import", encType: "multipart/form-data" });
   };
 
   const ready = prepared && !prepared.problems?.length && prepared.workbookBase64;
@@ -68,6 +74,10 @@ export function NewProductsPanel({ canWrite }) {
           <label style={LABEL}>
             <span>Gallery file (.csv, optional)</span>
             <input ref={refs.gallery} type="file" accept=".csv" />
+          </label>
+          <label style={LABEL}>
+            <span>Type 2 file for ottoman, fabric and other choices (.csv, optional)</span>
+            <input ref={refs.options} type="file" accept=".csv" />
           </label>
           <s-stack direction="inline" gap="base">
             <s-button loading={busy || undefined} disabled={!canWrite || undefined} onClick={prepare}>
@@ -121,6 +131,29 @@ export function NewProductsPanel({ canWrite }) {
             </s-banner>
           )}
           {answer?.runId && <RunProgress runId={answer.runId} />}
+          {prepared.optionsBase64 && (
+            <>
+              <s-paragraph>
+                {prepared.counts.groups} groups and {prepared.counts.choices} choices are ready. Press this only after the products above have
+                finished importing.
+              </s-paragraph>
+              <p>
+                <s-button loading={optionImporter.state !== "idle" || undefined} disabled={!canWrite || undefined} onClick={startOptions}>
+                  Import choices
+                </s-button>
+              </p>
+              {optionImporter.data?.errors && (
+                <s-banner tone="critical" heading="Choices not imported">
+                  <s-unordered-list>
+                    {optionImporter.data.errors.map((e) => (
+                      <s-list-item key={typeof e === "string" ? e : e.message}>{typeof e === "string" ? e : e.message}</s-list-item>
+                    ))}
+                  </s-unordered-list>
+                </s-banner>
+              )}
+              {optionImporter.data?.runId && <RunProgress runId={optionImporter.data.runId} />}
+            </>
+          )}
         </s-section>
       )}
     </>

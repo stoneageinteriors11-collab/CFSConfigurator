@@ -29,7 +29,7 @@ test("new products get the next IDs and SKUs, and their sizes get variant SKUs",
     ["1286136", "Single", "CFSMALIVING-0019-0001"],
   ]);
   assert.equal(r.pairings.every((p) => p.how === "by order"), true);
-  assert.deepEqual(r.counts, { products: 2, variants: 3, pictures: 0 });
+  assert.deepEqual(r.counts, { products: 2, variants: 3, pictures: 0, groups: 0, choices: 0 });
 });
 
 test("a typed SKU is kept and its variants follow it", () => {
@@ -97,4 +97,58 @@ test("the workbook rows match the importer's columns", () => {
   const w = r.workbook;
   assert.deepEqual([w.products[0]["Product ID"], w.products[0].Title, w.products[0].Brand, w.products[0]["CFS SKU"], w.products[0]["Option name"]], ["1286135", "Bed One", "MA Living", "CFSMALIVING-0001", "Size"]);
   assert.deepEqual([w.variants[1]["Product ID"], w.variants[1]["Size ID"], w.variants[1].Name, w.variants[1].Price, w.variants[1]["Cost price"], w.variants[1].SKU], ["1286135", "2", "Double", "20.00", "8.00", "CFSMALIVING-0001-0002"]);
+});
+
+import { readOptionRows } from "../../app/newproducts/read-files.js";
+
+const OPTION_HEAD = "iProduct Id,Option,Price,DisplayOrder,CostPrice,vImage_att,headerTxt,steps,iProAttrParentId\n";
+const withOptions = (rows) => ({ ...two, optionBlocks: readOptionRows(OPTION_HEAD + rows).blocks });
+
+test("Type 2 rows become groups and choices on the product SKU, sizes by ID or name", () => {
+  const r = run(
+    withOptions(
+      [
+        ",Bed One title,,,,,,,",
+        ',without Ottoman,0,1,0,,Select Ottoman,2,"1,2"',
+        ",with Ottoman,50,2,20,,Select Ottoman,2,1",
+        ",with Ottoman,80,3,30,,Select Ottoman,2,Double",
+        ",Grey,0,1,0,grey.jpg,Select Fabric,3,",
+      ].join("\n") + "\n",
+    ),
+    { pictures: new Map([["grey.jpg", "https://cdn/grey.jpg"]]) },
+  );
+  assert.deepEqual(r.problems.filter((p) => !/not found in Shopify Files/.test(p)), []);
+  assert.deepEqual(r.options.groups, [
+    { "CFS product ID": "CFSMALIVING-0001", Group: "Select Ottoman", "Display order": 1, Required: "Yes", "Choose after": "", Type: "Choose one", "Max quantity": "" },
+    { "CFS product ID": "CFSMALIVING-0001", Group: "Select Fabric", "Display order": 2, Required: "Yes", "Choose after": "Select Ottoman", Type: "Choose one", "Max quantity": "" },
+  ]);
+  const [none, with_, grey] = r.options.choices;
+  assert.deepEqual([none.Choice, none["Price (£)"], none.Sizes, none["Size prices"]], ["without Ottoman", "0.00", "1;2", ""]);
+  assert.deepEqual([with_.Choice, with_["Price (£)"], with_.Sizes, with_["Size prices"], with_["Cost price"], with_["Size cost prices"]], ["with Ottoman", "50.00", "1;2", "1=50.00;2=80.00", "20.00", "1=20.00;2=30.00"]);
+  assert.deepEqual([grey.Group, grey.Sizes, grey["Image URL"]], ["Select Fabric", "", "https://cdn/grey.jpg"]);
+  assert.equal(r.counts.groups, 2);
+  assert.equal(r.counts.choices, 3);
+});
+
+test("Type 2 problems name the row", () => {
+  const head = ",Bed One title,,,,,,,\n";
+  const bad = (row) => run(withOptions(head + row + "\n")).problems.join("|");
+  assert.match(bad(",x,5,1,0,,Select Ottoman,2,Triple"), /Row 3.*size "Triple".*Bed One/);
+  assert.match(bad(",x,abc,1,0,,Select Ottoman,2,1"), /Row 3.*price/);
+  assert.match(bad(",x,5,1,0,,,2,1"), /Row 3.*no group/);
+  assert.match(bad(",x,5,1,0,,Select Ottoman,2,1\n,x,6,2,0,,Select Ottoman,2,1"), /Row 4.*"x" is listed twice for size 1/);
+});
+
+test("a typed SKU that cannot name sizes is refused", () => {
+  const r = run(files({ products: `${product("A", "bed-1")}\n`, variants: ",x,,,\n,S,1,1,1\n" }));
+  assert.match(r.problems.join("|"), /Row 2.*"bed-1".*like CFSMALIVING-001/);
+});
+
+test("the filled Variant file gives each size its ID for the Type 2 file", () => {
+  const text = filledFiles(run(two)).variants;
+  const header = text.split("\n")[0].split(",");
+  const at = header.indexOf("iProAttrId");
+  assert.ok(at > 0);
+  const sizes = text.split("\n").filter((l) => /,(Single|Double),/.test(l));
+  assert.deepEqual(sizes.map((l) => l.split(",")[at]), ["1", "2", "1"]);
 });

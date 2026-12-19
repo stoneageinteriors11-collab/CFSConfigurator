@@ -2,6 +2,7 @@
 // ({PREFIX}-{productId}-{sizeId}, or {PREFIX}-{productId} for a product with no sizes). Read only.
 import { loadConfigurableProduct } from "../pricing/load-product.server.js";
 import { sizeIdOf } from "./build-product.js";
+import { skuSearch } from "./sku.js";
 import { callShopify } from "./shopify-writes.server.js";
 
 export const VARIANTS_BY_SKU_QUERY = `#graphql
@@ -16,14 +17,14 @@ const PARTIAL =
   "Shopify returned only part of this product (over 250 sizes, or its choices could not all be read)";
 
 async function findOne(graphql, id) {
-  const query = `sku:CFS-${id}-* OR sku:UD-${id}-* OR sku:CFS-TYPE-${id}-* OR sku:CFS-${id} OR sku:UD-${id}`;
+  const query = skuSearch(id);
   const data = await callShopify(graphql, VARIANTS_BY_SKU_QUERY, { query });
   const variants = data?.productVariants;
   if (!variants) return { error: PARTIAL };
   if (variants.pageInfo.hasNextPage) return { error: PARTIAL };
 
   // Shopify's search matches loosely, so only exact SKU patterns count.
-  const mine = (sku) => Boolean(sizeIdOf(sku, id)) || sku === `UD-${id}` || sku === `CFS-${id}`;
+  const mine = (sku) => Boolean(sizeIdOf(sku, id)) || sku === `UD-${id}` || sku === `CFS-${id}` || sku === id;
   // A colour is also listed on the other colours' pages; its own page is the one it comes first on.
   const productIds = new Set(
     variants.nodes

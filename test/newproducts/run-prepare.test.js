@@ -23,7 +23,7 @@ test("good files give filled files and a workbook, and take IDs once", async () 
   const d = deps();
   const r = await runPrepare(d, texts);
   assert.deepEqual(r.problems, []);
-  assert.deepEqual(r.counts, { products: 3, variants: 14, pictures: 15 });
+  assert.deepEqual(r.counts, { products: 3, variants: 14, pictures: 15, groups: 0, choices: 0 });
   assert.deepEqual(d.calls.reserve, [3]);
   assert.deepEqual(d.calls.context[0].map((b) => b.brandId), [382]);
   assert.match(r.files.products, /1286135/);
@@ -53,6 +53,19 @@ test("problems stop it before any ID is taken", async () => {
 test("a product number that belongs to no product is refused, with a hint", async () => {
   const r = await runPrepare(deps(), { ...texts, variants: fixture("Variant.csv") });
   assert.match(r.problems.join("|"), /"1285202" is not in the Product file \(leave it empty for a new product\)/);
+});
+
+test("a Type 2 file adds groups and choices for the products it names", async () => {
+  const options = [
+    "iProduct Id,Option,Price,DisplayOrder,CostPrice,vImage_att,headerTxt,steps,iProAttrParentId",
+    ",Athina Button-Tufted Upholstered Bed Frame,,,,,,,",
+    ",without Ottoman,0,1,0,,Select Ottoman,2,\"1,2\"",
+    ",with Ottoman,50,2,20,,Select Ottoman,2,1",
+  ].join("\n");
+  const r = await runPrepare(deps(), { ...texts, options });
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.options.groups.length, 1);
+  assert.equal(r.options.choices[0]["CFS product ID"], "CFSMALIVING-001");
 });
 
 test("a file with a missing column is named", async () => {

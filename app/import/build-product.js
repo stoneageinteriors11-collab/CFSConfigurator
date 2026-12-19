@@ -2,6 +2,7 @@
 // (the same shape as loadConfigurableProduct returns), checking it against the Shopify product.
 import { createHash } from "node:crypto";
 import { unsupportedReason } from "../pricing/quote.server.js";
+import { parseSku } from "./sku.js";
 
 // Shopify: a list metafield can reference at most 1,024 entries.
 const MAX_CHOICES = 1024;
@@ -9,8 +10,8 @@ const ANY_SIZE = "0";
 
 /** The CFS size ID in a variant SKU like CFS-146477-17019159, UD-… or CFS-TYPE-…, or null. */
 export function sizeIdOf(sku, cfsProductId) {
-  const match = /^(?:CFS|UD|CFS-TYPE)-(\d+)-(\d+)$/.exec(sku ?? "");
-  return match && match[1] === cfsProductId ? match[2] : null;
+  const parsed = parseSku(sku);
+  return parsed?.size && parsed.key === cfsProductId ? parsed.size : null;
 }
 
 /** The CFS choice ID when given; otherwise one made from the product, group and name, the same every time. */

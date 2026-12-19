@@ -111,8 +111,15 @@ tagged with that name joins it, so put the name in the product's **Collections**
 4. Press **Prepare**. The app gives every product its Product ID (after the last one) and its SKU
    (`CFS<BRAND>-0001`), and every size its own SKU (`…-0001-0001`). It lists which sizes go with which product:
    read that list. It also names any picture it cannot find.
-5. When there are no problems, press **Import**. The products are made as drafts. You can also download
-   the three files with all the numbers filled in.
+5. **Ottoman, fabric and other choices (Type 2 file).** Choose it as well if the products have them. Under
+   each product's title row, give every choice its **Option**, **Price**, **headerTxt** (the group, such as
+   Select Ottoman) and **steps** (2 for the first group, 3 for the next). In **iProAttrParentId** list the sizes the
+   choice is for, either by size name (`Double`) or by the number in the filled Variant file's `iProAttrId` column,
+   separated by commas. Leave it empty for all sizes. A choice that costs different amounts on different sizes
+   gets one row per size, with the same name.
+6. When there are no problems, press **Import**. The products are made as drafts. You can also download
+   the three files with all the numbers filled in. If there was a Type 2 file, press **Import choices** once
+   the products have finished importing.
 
 Prepare the same files again later and no number changes, so nothing is made twice.
 

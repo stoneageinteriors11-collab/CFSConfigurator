@@ -104,8 +104,8 @@ test("types a good group and choice row", () => {
 test("names the sheet, row and column of each bad value", () => {
   assert.equal(groupError({ Group: "" }), '"Group" is empty');
   assert.equal(choiceError({ "Price (£)": "" }), '"Price (£)" is empty');
-  assert.equal(groupError({ "CFS product ID": "UD-146477" }), '"CFS product ID" must be a number, like 146477');
-  assert.equal(choiceError({ "CFS product ID": "14 6477" }), '"CFS product ID" must be a number, like 146477');
+  assert.equal(groupError({ "CFS product ID": "UD-146477" }), '"CFS product ID" must be a number like 146477, or a product SKU like CFSMALIVING-0018');
+  assert.equal(choiceError({ "CFS product ID": "14 6477" }), '"CFS product ID" must be a number like 146477, or a product SKU like CFSMALIVING-0018');
   assert.equal(groupError({ Required: "maybe" }), '"Required" must be Yes or No');
   assert.equal(groupError({ Type: "Pick one" }), '"Type" must be "Choose one" or "Add-on with quantity"');
   for (const order of ["first", "0", "1.5"]) {

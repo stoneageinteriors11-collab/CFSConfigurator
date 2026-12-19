@@ -55,3 +55,24 @@ test("a byte order mark and Windows line endings read the same", () => {
   const odd = readProductRows("\uFEFFiBrand Id,Product Name,Price\r\n382,Bed,10\r\n");
   assert.deepEqual(odd.rows, clean.rows);
 });
+
+import { readOptionRows } from "../../app/newproducts/read-files.js";
+
+test("the Type 2 file reads as blocks of choices with their group, step and sizes", () => {
+  const text = [
+    "iProduct Id,Option,Price,DisplayOrder,CostPrice,vImage_att,headerTxt,steps,iProAttrParentId",
+    ",Bed One title,,,,,,,",
+    ',without Ottoman,0,1,0,,Select Ottoman,2,"1,2"',
+    "CFSA-001,with Ottoman,50,2,20,,Select Ottoman,2,1",
+    ",,,,,,,,",
+    ",Bed Two title,,,,,,,",
+    ",Grey,0,1,0,grey.jpg,Select Fabric,3,",
+  ].join("\n");
+  const { blocks, errors } = readOptionRows(text);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(blocks.map((b) => [b.title, b.rows.length]), [["Bed One title", 2], ["Bed Two title", 1]]);
+  const { raw, ...first } = blocks[0].rows[0];
+  assert.deepEqual(first, { row: 3, product: "", name: "without Ottoman", price: "0", cost: "0", order: "1", group: "Select Ottoman", step: "2", parents: "1,2", image: "" });
+  assert.equal(blocks[0].rows[1].product, "CFSA-001");
+  assert.equal(blocks[1].rows[0].image, "grey.jpg");
+});

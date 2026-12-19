@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "app/routes/app.import.jsx": {
-    "mtime": 1797487777.2615407,
-    "seen": 1797487938.418462,
-    "ast_hash": "016432a70dc6ca8187b6c0e98e882327",
+    "mtime": 1797667602.6537085,
+    "seen": 1797667668.6115658,
+    "ast_hash": "bda9682283f00479ceb50066c5be65dc",
     "semantic_hash": ""
   },
   "app/routes/app.import.sample.jsx": {
@@ -1212,33 +1212,33 @@
     "semantic_hash": ""
   },
   "app/import/helpers-panel.jsx": {
-    "mtime": 1797487776.626816,
-    "seen": 1797487938.418462,
-    "ast_hash": "dc12b001ed095d429349f3dd1ee604ae",
+    "mtime": 1797667602.642201,
+    "seen": 1797667668.6115658,
+    "ast_hash": "855da5cb62467e526c3502c7b63c236e",
     "semantic_hash": ""
   },
   "app/import/product-ids.server.js": {
-    "mtime": 1797487776.5657425,
-    "seen": 1797487938.418462,
-    "ast_hash": "31769322e5e1f92eff9e3aa439d4298a",
+    "mtime": 1797667541.5745184,
+    "seen": 1797667668.6115658,
+    "ast_hash": "94e485479aa7993a2be93a55084ec7de",
     "semantic_hash": ""
   },
   "app/routes/app.import.helpers.jsx": {
-    "mtime": 1797487776.6082942,
-    "seen": 1797487938.418462,
-    "ast_hash": "bd165652a2bb6aceae4449d23057468e",
+    "mtime": 1797667602.642201,
+    "seen": 1797667668.6115658,
+    "ast_hash": "82dc45b790d47a855efc0886aa9de6b2",
     "semantic_hash": ""
   },
   "test/import/colour-file.test.js": {
-    "mtime": 1797487777.2770452,
-    "seen": 1797487938.418462,
-    "ast_hash": "342d87516b2c39648b6a36cf762cdbd9",
+    "mtime": 1797667541.5745184,
+    "seen": 1797667668.6115658,
+    "ast_hash": "73bdbe29829060ad9139ee08ca1dd0bd",
     "semantic_hash": ""
   },
   "docs/TEAM-GUIDE.md": {
-    "mtime": 1797487841.7167983,
-    "seen": 1797487938.418462,
-    "ast_hash": "9ef2af5b26132724950e12af2c5b0627",
+    "mtime": 1797667641.25615,
+    "seen": 1797667668.6115658,
+    "ast_hash": "4b5c2d130a2765b51b664a24296695de",
     "semantic_hash": ""
   },
   "docs/team-guide.html": {
@@ -1320,9 +1320,9 @@
     "semantic_hash": ""
   },
   "docs/superpowers/specs/2026-12-18-brands-and-new-products-design.md": {
-    "mtime": 1797600052.1609766,
-    "seen": 1797662580.24097,
-    "ast_hash": "e3d939f7f0a1c0fe2c10786878642a3e",
+    "mtime": 1797666041.3898664,
+    "seen": 1797667668.6115658,
+    "ast_hash": "a2351ec8fa806988affe0b6ff17f5551",
     "semantic_hash": ""
   },
   "app/brands/shop-brands.server.js": {
@@ -1353,6 +1353,96 @@
     "mtime": 1797665269.2205822,
     "seen": 1797665366.9575388,
     "ast_hash": "0fb0ed0e1e3854cc446dae6bcfc43331",
+    "semantic_hash": ""
+  },
+  "app/newproducts/new-products-panel.jsx": {
+    "mtime": 1797667594.6254675,
+    "seen": 1797667668.6115658,
+    "ast_hash": "4c02b434e1d665eefb3931bd7470cf68",
+    "semantic_hash": ""
+  },
+  "app/newproducts/numbers.js": {
+    "mtime": 1797667310.401765,
+    "seen": 1797667668.6115658,
+    "ast_hash": "480f5f97fdfb5186f627e8d4a838d551",
+    "semantic_hash": ""
+  },
+  "app/newproducts/pictures-box.jsx": {
+    "mtime": 1797667594.605135,
+    "seen": 1797667668.6115658,
+    "ast_hash": "cfe97c22c7ccef4a529b56efb478519b",
+    "semantic_hash": ""
+  },
+  "app/newproducts/pictures.server.js": {
+    "mtime": 1797667512.3815393,
+    "seen": 1797667668.6115658,
+    "ast_hash": "c5eb561e0854e5d940e5d756ca6a2a3b",
+    "semantic_hash": ""
+  },
+  "app/newproducts/prepare.js": {
+    "mtime": 1797667559.243896,
+    "seen": 1797667668.6115658,
+    "ast_hash": "6a3be32b02928e99f4827f857d30d90d",
+    "semantic_hash": ""
+  },
+  "app/newproducts/prepare.server.js": {
+    "mtime": 1797667489.2856143,
+    "seen": 1797667668.6115658,
+    "ast_hash": "974c1aca1272f11f04713912f66556d0",
+    "semantic_hash": ""
+  },
+  "app/newproducts/read-files.js": {
+    "mtime": 1797667382.216586,
+    "seen": 1797667668.6115658,
+    "ast_hash": "83a0a4f47efe8de0e0d5863b3703a386",
+    "semantic_hash": ""
+  },
+  "app/newproducts/run-prepare.server.js": {
+    "mtime": 1797667541.7295551,
+    "seen": 1797667668.6115658,
+    "ast_hash": "0d8cc9430db83033495dd2ad63d3045c",
+    "semantic_hash": ""
+  },
+  "app/routes/app.import.new-products.jsx": {
+    "mtime": 1797667594.5811083,
+    "seen": 1797667668.6115658,
+    "ast_hash": "cba51339d13437c6574e110ffaaa0322",
+    "semantic_hash": ""
+  },
+  "test/newproducts/numbers.test.js": {
+    "mtime": 1797667310.1340985,
+    "seen": 1797667668.6115658,
+    "ast_hash": "2dee3cdb97cc5a7b364ebbbde6115853",
+    "semantic_hash": ""
+  },
+  "test/newproducts/pictures.test.js": {
+    "mtime": 1797667489.1160674,
+    "seen": 1797667668.6115658,
+    "ast_hash": "0228832e30946c3428e7ffb0af2b4004",
+    "semantic_hash": ""
+  },
+  "test/newproducts/prepare.test.js": {
+    "mtime": 1797667402.4466846,
+    "seen": 1797667668.6115658,
+    "ast_hash": "d60a8d143afaea05f78bf8019ed4f9ce",
+    "semantic_hash": ""
+  },
+  "test/newproducts/read-files.test.js": {
+    "mtime": 1797667353.5745857,
+    "seen": 1797667668.6115658,
+    "ast_hash": "88a57ff1e34ebaf3d5d76a3daa695564",
+    "semantic_hash": ""
+  },
+  "test/newproducts/run-prepare.test.js": {
+    "mtime": 1797667563.2429667,
+    "seen": 1797667668.6115658,
+    "ast_hash": "5e631b6c199263608f000030730a7051",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-19-prepare-new-products.md": {
+    "mtime": 1797667265.4046228,
+    "seen": 1797667668.6115658,
+    "ast_hash": "3d4aadf3fe0ee77423fec3ade0042ff4",
     "semantic_hash": ""
   },
   "package-lock.json": {

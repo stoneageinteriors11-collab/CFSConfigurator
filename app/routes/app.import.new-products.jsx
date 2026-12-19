@@ -42,7 +42,7 @@ export const action = async ({ request }) => {
     const file = form.get(name);
     return file && typeof file !== "string" && file.size > 0 ? file.text() : "";
   };
-  const texts = { products: await text("products"), variants: await text("variants"), gallery: await text("gallery") };
+  const texts = { products: await text("products"), variants: await text("variants"), gallery: await text("gallery"), options: await text("options") };
   if (!texts.products || !texts.variants) return refuse("Choose the Product file and the Variant file");
 
   try {
@@ -57,8 +57,17 @@ export const action = async ({ request }) => {
     );
     if (!result.workbook) return Response.json(result);
     const bytes = await writeWorkbook([], [], [], { products: result.workbook.products, variants: result.workbook.variants });
-    // eslint-disable-next-line no-undef
-    return Response.json({ ...result, workbook: undefined, workbookBase64: Buffer.from(bytes).toString("base64") });
+    const hasOptions = result.options.groups.length > 0;
+    const optionBytes = hasOptions ? await writeWorkbook(result.options.groups, result.options.choices, []) : null;
+    /* eslint-disable no-undef */
+    return Response.json({
+      ...result,
+      workbook: undefined,
+      options: undefined,
+      workbookBase64: Buffer.from(bytes).toString("base64"),
+      optionsBase64: optionBytes ? Buffer.from(optionBytes).toString("base64") : null,
+    });
+    /* eslint-enable no-undef */
   } catch (error) {
     return refuse(error.message);
   }

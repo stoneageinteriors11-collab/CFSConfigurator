@@ -1,5 +1,6 @@
 // Checks each spreadsheet row on its own and turns it into typed data.
 // Checks that need the Shopify product (sizes, groups across sheets) are in build-product.js.
+import { isProductKey } from "./sku.js";
 
 const PRICE = /^\d+(\.\d{1,2})?$/;
 const WHOLE = /^\d+$/;
@@ -28,8 +29,8 @@ function rowChecker(sheet, raw, errors) {
 
 function productId(check) {
   const id = check.need("CFS product ID");
-  if (id && !WHOLE.test(id))
-    check.fail('"CFS product ID" must be a number, like 146477');
+  if (id && !isProductKey(id))
+    check.fail('"CFS product ID" must be a number like 146477, or a product SKU like CFSMALIVING-0018');
   return id;
 }
 

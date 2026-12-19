@@ -2,15 +2,15 @@
 // another on each other's pages, as CFS does. Uploading the file adds the missing variants.
 import { findProducts } from "./find-products.server.js";
 import { loadProductDetail } from "./details.server.js";
+import { parseSku } from "./sku.js";
 
-const SKU = /^(?:CFS|UD|CFS-TYPE)-(\d+)(?:-\d+)?$/;
 const price = (value) => (value === null || value === undefined || value === "" ? "" : Number(value).toFixed(2));
 
 /** "500=White, 501=Grey" -> [{ id, colour }], or { error }. */
 export function parseColours(text) {
   const pairs = [];
   for (const part of String(text ?? "").split(/[\n,;]+/).map((p) => p.trim()).filter(Boolean)) {
-    const found = /^(\d+)\s*[=:]\s*(.+)$/.exec(part);
+    const found = /^(\d+|CFS[A-Z0-9]+-\d+)\s*[=:]\s*(.+)$/.exec(part);
     if (!found) return { error: `"${part}" should look like 500=White` };
     if (found[2].includes("/")) return { error: `"${found[2]}": a colour cannot contain "/"` };
     pairs.push({ id: found[1], colour: found[2].trim() });
@@ -34,7 +34,7 @@ export function colourRows(pairs, details) {
   const names = colourOption ? "Color" : `Color; ${name}`;
 
   const owned = pairs.map(({ id, colour }, at) => {
-    const own = details[at].variants.filter((v) => SKU.exec(v.sku ?? "")?.[1] === id);
+    const own = details[at].variants.filter((v) => parseSku(v.sku)?.key === id);
     return { id, colour, detail: details[at], own };
   });
   const missing = owned.find((o) => !o.own.length);

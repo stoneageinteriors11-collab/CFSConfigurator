@@ -1266,9 +1266,9 @@
     "semantic_hash": ""
   },
   "app/brands/metaobject.server.js": {
-    "mtime": 1797664579.6036773,
-    "seen": 1797664793.8937602,
-    "ast_hash": "39644e3b5218227e37ef751a06a8958c",
+    "mtime": 1797665269.219582,
+    "seen": 1797665366.9575388,
+    "ast_hash": "349c3fa91ba77a513dd242d7ced8437b",
     "semantic_hash": ""
   },
   "app/brands/rules.js": {
@@ -1296,9 +1296,9 @@
     "semantic_hash": ""
   },
   "test/brands/metaobject.test.js": {
-    "mtime": 1797664579.6036773,
-    "seen": 1797664793.8937602,
-    "ast_hash": "29e76ab7b8700dc2af52739f2455bf06",
+    "mtime": 1797665269.2205822,
+    "seen": 1797665366.9575388,
+    "ast_hash": "50dfcd3c0a078d32e10087fdc7f59116",
     "semantic_hash": ""
   },
   "test/brands/rules.test.js": {
@@ -1326,9 +1326,9 @@
     "semantic_hash": ""
   },
   "app/brands/shop-brands.server.js": {
-    "mtime": 1797663542.739388,
-    "seen": 1797663629.971526,
-    "ast_hash": "168fa44dc784938e514f412757223801",
+    "mtime": 1797665269.219582,
+    "seen": 1797665366.9575388,
+    "ast_hash": "0a98613599b1e4af6941d093ff2c29dd",
     "semantic_hash": ""
   },
   "prisma/migrations/20261218120000_add_brand/migration.sql": {
@@ -1338,9 +1338,9 @@
     "semantic_hash": ""
   },
   "test/brands/shop-brands.test.js": {
-    "mtime": 1797664579.6046822,
-    "seen": 1797664793.8937602,
-    "ast_hash": "bf52d9737069b03613967d1d8ab35030",
+    "mtime": 1797665269.2215836,
+    "seen": 1797665366.9575388,
+    "ast_hash": "badd19f5038145fd8a43c16c516caef0",
     "semantic_hash": ""
   },
   "app/brands/all-brands.server.js": {
@@ -1350,9 +1350,9 @@
     "semantic_hash": ""
   },
   "app/routes/app.brands.action.jsx": {
-    "mtime": 1797665018.9400117,
-    "seen": 1797665067.9405725,
-    "ast_hash": "e9fd45f5ab1572f7dc21965fdbb1b482",
+    "mtime": 1797665269.2205822,
+    "seen": 1797665366.9575388,
+    "ast_hash": "0fb0ed0e1e3854cc446dae6bcfc43331",
     "semantic_hash": ""
   },
   "package-lock.json": {
