@@ -160,3 +160,20 @@ model ImportBackup {
 
   @@index([shop, productId, createdAt])
 }
+
+// A brand made in the app. The shopper-facing fields are also sent to Shopify as a metaobject;
+// data holds every field, the internal ones (discounts, payment terms, supplier contact) only here.
+model Brand {
+  id        String   @id @default(uuid())
+  shop      String
+  brandId   Int
+  name      String
+  data      Json     @default("{}")
+  shopifyId String?
+  syncError String?
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@unique([shop, brandId])
+  @@index([shop])
+}
