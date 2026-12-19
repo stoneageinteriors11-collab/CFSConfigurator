@@ -73,7 +73,12 @@ export const action = async ({ request }) => {
     // eslint-disable-next-line no-undef
     const read = await readBrandFile(Buffer.from(await file.arrayBuffer()), file.name);
     if (read.errors.length) return refuse(read.errors.slice(0, 10));
-    return Response.json({ loaded: await loadCfsBrands(admin.graphql, read.rows) });
+    try {
+      return Response.json({ loaded: await loadCfsBrands(admin.graphql, read.rows) });
+    } catch (error) {
+      // The reason (for example Shopify refusing the brand definition) shown on the page.
+      return refuse(`Shopify refused the brand definition: ${error.message}`);
+    }
   }
 
   if (form.get("intent") === "sync") {
