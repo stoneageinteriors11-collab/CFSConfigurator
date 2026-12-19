@@ -10,6 +10,7 @@ import { listVendors } from "../import/details.server.js";
 import { MAX_FILE_BYTES, previewImport } from "../import/preview.server.js";
 import { writesAllowed } from "../import/import-run.server.js";
 import { HelpersSection } from "../import/helpers-panel.jsx";
+import { NewProductsPanel } from "../newproducts/new-products-panel.jsx";
 import { StockPanel } from "../import/stock-panel.jsx";
 import { listLocations } from "../import/stock.server.js";
 import { ConvertPanel } from "../convert/convert-panel.jsx";
@@ -614,7 +615,7 @@ function ImportPanel({ tab, canWrite, channels, vendors }) {
       </s-section>
 
       <ExportSection tab={tab.id} vendors={vendors} />
-      {tab.id === "products" && <HelpersSection canWrite={canWrite} />}
+      {tab.id === "products" && <HelpersSection />}
 
       {result && (
         <s-section>
@@ -687,7 +688,7 @@ export default function ImportPage() {
     <s-page heading="Import and export">
       <s-section>
         <s-stack direction="inline" gap="small-200">
-          {[...TABS, { id: "stock", label: "Stock" }, { id: "convert", label: "Convert from CFS" }].map((t) => (
+          {[...TABS, { id: "newproducts", label: "New products" }, { id: "stock", label: "Stock" }, { id: "convert", label: "Convert from CFS" }].map((t) => (
             <s-button key={t.id} variant={t.id === tabId ? "primary" : "secondary"} onClick={() => setTab(t.id)}>
               {t.label}
             </s-button>
@@ -696,6 +697,7 @@ export default function ImportPage() {
       </s-section>
       {/* A new panel per tab, so one tab's file and preview never show under another. */}
       {tab && <ImportPanel key={tab.id} tab={tab} canWrite={canWrite} channels={channels} vendors={vendors} />}
+      {tabId === "newproducts" && <NewProductsPanel canWrite={canWrite} />}
       {tabId === "stock" && <StockPanel canWrite={canWrite} locations={locations} vendors={vendors} />}
       {tabId === "convert" && <ConvertPanel canWrite={canWrite} channels={channels} />}
     </s-page>

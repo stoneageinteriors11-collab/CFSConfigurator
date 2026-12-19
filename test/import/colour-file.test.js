@@ -55,7 +55,7 @@ test("ids start above the CFS ones and are handed out in turn", async () => {
       : { shop: { id: "gid://shop", metafield: stored ? { value: stored, compareDigest: "d" } : null } };
     return { json: async () => ({ data }) };
   };
-  assert.deepEqual(await reserveProductIds(graphql, 3), { first: 2000001, last: 2000003 });
-  assert.deepEqual(await reserveProductIds(graphql, 1), { first: 2000004, last: 2000004 });
-  await assert.rejects(reserveProductIds(graphql, 0), /1 to 100/);
+  assert.deepEqual(await reserveProductIds(graphql, 3), { first: 1286135, last: 1286137 });
+  assert.deepEqual(await reserveProductIds(graphql, 1), { first: 1286138, last: 1286138 });
+  await assert.rejects(reserveProductIds(graphql, 0), /1 to 5000/);
 });

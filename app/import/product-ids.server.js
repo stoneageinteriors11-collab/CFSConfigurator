@@ -1,9 +1,10 @@
 // Fresh CFS-style product IDs for products made after CFS has stopped. They start well above the
 // IDs CFS used, and are counted in the shop itself, so nobody can be given the same one twice.
+import { LAST_CFS_PRODUCT_ID } from "../newproducts/numbers.js";
 import { callShopify } from "./shopify-writes.server.js";
 
-export const FIRST_NEW_ID = 2000001;
-export const MAX_IDS_AT_ONCE = 100;
+export const FIRST_NEW_ID = LAST_CFS_PRODUCT_ID + 1;
+export const MAX_IDS_AT_ONCE = 5000;
 const TRIES = 5;
 
 const READ = `#graphql

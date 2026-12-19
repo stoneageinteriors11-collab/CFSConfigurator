@@ -76,3 +76,10 @@ staff the same steps they use today, in the same layout, with the same files.
 ## Replaced
 
 The "New product IDs" box built earlier (IDs from 2,000,001) is removed once step 2 exists.
+
+## Decisions made after approval (2026-12-19)
+
+- **Brands come from Shopify.** The list is the vendors plus `cfs_brand` entries (which carry the CFS Brand ID). The existing 175 CFS brands were loaded once from the brands export. The type `cfs_brand` is made by hand in Shopify admin, so `cfs-order-status-panel` can read it. The app only writes entries and does not read the definition.
+- **Highest CFS IDs** (from the CFS data on 2026-12-17): last Brand ID 384, last Product ID 1,286,134. New Product IDs start at 1,286,135.
+- **Pictures (option A, with B as fallback).** Staff drag picture files into a Pictures box in the app (the browser sends them straight to Shopify Files, keeping the exact file name), or into Shopify's own Files page. Picture file names are unique across products (checked in the BedFrames files). A batch can hold thousands of pictures, so uploads are chunked and show progress. Prepare looks each name up in Shopify Files and reports the missing ones.
+- **Plans:** plan 2 is Prepare for the Product, Variant and Gallery files and the pictures. Plan 3 is the Type 2 file and colour links.

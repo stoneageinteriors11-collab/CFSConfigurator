@@ -1254,9 +1254,9 @@
     "semantic_hash": ""
   },
   "app/brands/brand-form.jsx": {
-    "mtime": 1797663566.1913311,
-    "seen": 1797663629.971526,
-    "ast_hash": "83bf593f8b8d172de37a76b01c3a3f2a",
+    "mtime": 1797665018.9410112,
+    "seen": 1797665067.9405725,
+    "ast_hash": "b512dcc324b1d596fbd9dd7d5019eabf",
     "semantic_hash": ""
   },
   "app/brands/fields.js": {
@@ -1284,9 +1284,9 @@
     "semantic_hash": ""
   },
   "app/routes/app.brands.jsx": {
-    "mtime": 1797663973.108824,
-    "seen": 1797664031.8152514,
-    "ast_hash": "aa667ebe7a77517af9cae893377b6849",
+    "mtime": 1797665018.9390101,
+    "seen": 1797665067.9405725,
+    "ast_hash": "057cdec5a8a63cdd2198df2c57b1cf78",
     "semantic_hash": ""
   },
   "test/brands/fields.test.js": {
@@ -1341,6 +1341,18 @@
     "mtime": 1797664579.6046822,
     "seen": 1797664793.8937602,
     "ast_hash": "bf52d9737069b03613967d1d8ab35030",
+    "semantic_hash": ""
+  },
+  "app/brands/all-brands.server.js": {
+    "mtime": 1797665018.9390101,
+    "seen": 1797665067.9405725,
+    "ast_hash": "ffbe47e374197d1e30fd3918eb37b3a3",
+    "semantic_hash": ""
+  },
+  "app/routes/app.brands.action.jsx": {
+    "mtime": 1797665018.9400117,
+    "seen": 1797665067.9405725,
+    "ast_hash": "e9fd45f5ab1572f7dc21965fdbb1b482",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -49,7 +49,7 @@ Upload in this order: **Collections, then Products, then Options.**
 
 | Column | Notes |
 |---|---|
-| Product ID | A number nobody else has used. It becomes part of the SKU. Get one from **New product IDs** on the Products tab. |
+| Product ID | A number nobody else has used. It becomes part of the SKU. Leave it empty on the **New products** tab; the app gives it (section 4). |
 | Title | Required |
 | Description, Brand, Product type, Tags | Brand fills the brand list. Separate tags with `;` |
 | Option name | `Size` for sizes only. `Color; Size` for colours and sizes. |
@@ -98,17 +98,28 @@ On the **Collections** tab, one row per range, with the name, description and a 
 name is the one CFS uses for the range. The app makes it an automatic collection: every product
 tagged with that name joins it, so put the name in the product's **Collections** column.
 
-## 4. New product IDs and linking colours
+## 4. New products tab, and linking colours
 
-Both are on the **Products** tab, under Export.
+**New products tab.** This is the same as uploading to CFS, without the copying:
 
-**New product IDs.** Choose how many you need and press **Get product IDs**. The app gives numbers
-nobody has used, and never gives the same number twice. Use them as the Product ID in your file.
+1. Brand first. On the **Brands** page, check the brand is there (its Brand ID is in the list).
+   For a new brand press **Add Brand**.
+2. **Pictures.** Drag the picture files into the Pictures box. They keep their file names.
+   Thousands at once are fine, and pictures already in Shopify are skipped.
+3. Choose the **Product file**, the **Variant file** and the **Gallery file**, with the brand's `iBrand Id`.
+   Leave Product ID empty. Type a SKU, or leave it empty. Under each product's title row, list its sizes.
+4. Press **Prepare**. The app gives every product its Product ID (after the last one) and its SKU
+   (`CFS<BRAND>-0001`), and every size its own SKU (`…-0001-0001`). It lists which sizes go with which product:
+   read that list. It also names any picture it cannot find.
+5. When there are no problems, press **Import**. The products are made as drafts. You can also download
+   the three files with all the numbers filled in.
+
+Prepare the same files again later and no number changes, so nothing is made twice.
 
 **Link colours.** For products that are colours of one another:
 
 1. Make and upload each colour as its own product first (sections 3).
-2. Under **Link colours**, type each Product ID and its colour, like `2000001=White, 2000002=Grey`.
+2. Under **Link colours**, type each Product ID and its colour, like `1286135=White, 1286136=Grey`.
 3. Press **Download the colours file**.
 4. Upload that file on the Products tab, **Preview**, then **Import**.
 
