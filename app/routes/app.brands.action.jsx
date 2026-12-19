@@ -6,7 +6,7 @@ import { writesAllowed } from "../import/import-run.server.js";
 import { staffFrom } from "../import/staff.server.js";
 import { allBrands } from "../brands/all-brands.server.js";
 import { SECTIONS, splitBrand, validateBrand } from "../brands/fields.js";
-import { ensureDefinition, syncBrand, uploadImage } from "../brands/metaobject.server.js";
+import { syncBrand, uploadImage } from "../brands/metaobject.server.js";
 import { loadCfsBrands, readBrandFile } from "../brands/shop-brands.server.js";
 import { createBrand, markSynced } from "../brands/store.server.js";
 import { MAX_FILE_BYTES } from "../import/preview.server.js";
@@ -30,7 +30,6 @@ function readForm(form) {
 
 async function syncSaved(admin, db, shop, brandId, shopper, images) {
   try {
-    await ensureDefinition(admin.graphql);
     const { shopifyId } = await syncBrand(admin.graphql, { brandId, shopper, images });
     await markSynced(db, shop, brandId, { shopifyId });
     return null;
@@ -56,7 +55,7 @@ export const action = async ({ request }) => {
       return Response.json({ loaded: await loadCfsBrands(admin.graphql, read.rows) });
     } catch (error) {
       // The reason (for example Shopify refusing the brand definition) shown on the page.
-      return refuse(`Shopify refused the brand definition: ${error.message}`);
+      return refuse(`Shopify refused the brands: ${error.message}`);
     }
   }
 

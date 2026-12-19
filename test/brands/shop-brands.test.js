@@ -33,7 +33,6 @@ test("a shop with no cfs_brand definition has no brands yet", async () => {
 
 test("loading the CFS brands makes one entry each, and is safe to run again", async () => {
   const shop = fake({
-    CfsBrandDefinition: { metaobjectDefinitionByType: { id: "gid://d/1" } },
     CfsSaveBrand: (v) => ({ metaobjectUpsert: { metaobject: { id: `gid://m/${v.handle.handle}` }, userErrors: [] } }),
   });
   const done = await loadCfsBrands(shop.graphql, [{ id: 1, name: "Baumhaus" }, { id: 6, name: "Rauch" }]);
@@ -46,7 +45,6 @@ test("loading the CFS brands makes one entry each, and is safe to run again", as
 
 test("one brand failing does not stop the others", async () => {
   const shop = fake({
-    CfsBrandDefinition: { metaobjectDefinitionByType: { id: "gid://d/1" } },
     CfsSaveBrand: (v) => ({ metaobjectUpsert: { metaobject: v.handle.handle === "brand-1" ? null : { id: "gid://m/x" }, userErrors: v.handle.handle === "brand-1" ? [{ message: "Nope" }] : [] } }),
   });
   assert.deepEqual(await loadCfsBrands(shop.graphql, [{ id: 1, name: "A" }, { id: 2, name: "B" }]), { made: 1, failed: ["1 (A): Nope"] });

@@ -2,7 +2,7 @@
 // brand pictures into Shopify's Files. Needs the write_metaobjects and write_files scopes.
 import { callShopify } from "../import/shopify-writes.server.js";
 
-// Made by hand in Shopify admin (the app may only write entries), so other apps can read it too.
+// Made by hand in Shopify admin (the app may only write entries, and cannot even read the definition), so other apps can read it too.
 export const TYPE = "cfs_brand";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -33,9 +33,6 @@ const FIELDS = [
   ["image5", "file_reference", "image5"],
 ];
 
-const FIND = `#graphql
-  query CfsBrandDefinition { metaobjectDefinitionByType(type: "${TYPE}") { id } }`;
-
 const SAVE = `#graphql
   mutation CfsSaveBrand($handle: MetaobjectHandleInput!, $metaobject: MetaobjectUpsertInput!) {
     metaobjectUpsert(handle: $handle, metaobject: $metaobject) {
@@ -64,13 +61,12 @@ const refuse = (errors) => {
 /** The fields the cfs_brand type needs, as "key (type)", for the message when it is missing. */
 export const FIELD_LIST = FIELDS.map(([key, type]) => `${key} (${type})`);
 
-/** Checks the cfs_brand type exists. It is made by hand in Shopify admin; the app only writes entries. */
-export async function ensureDefinition(graphql) {
-  const found = await callShopify(graphql, FIND, {});
-  if (found.metaobjectDefinitionByType) return;
-  throw new Error(
-    `The metaobject type "${TYPE}" does not exist yet. In Shopify admin go to Settings, Custom data, Metaobjects, ` +
-      `add a definition with the type "${TYPE}" and these fields: ${FIELD_LIST.join(", ")}`,
+/** What to tell staff when Shopify says the type or a field is missing. */
+function withHint(error) {
+  if (!/definition|does not exist|no field|not defined|unknown/i.test(error.message)) return error;
+  return new Error(
+    `${error.message}. The metaobject type "${TYPE}" must be set up in Shopify admin (Settings, Custom data, Metaobjects) ` +
+      `with these fields: ${FIELD_LIST.join(", ")}`,
   );
 }
 
@@ -84,12 +80,16 @@ export async function syncBrand(graphql, { brandId, shopper, images = {} }) {
     key,
     value: asText(values[name]),
   }));
-  const saved = await callShopify(graphql, SAVE, {
-    handle: { type: TYPE, handle: `brand-${brandId}` },
-    metaobject: { fields },
-  });
-  refuse(saved.metaobjectUpsert.userErrors);
-  return { shopifyId: saved.metaobjectUpsert.metaobject.id };
+  try {
+    const saved = await callShopify(graphql, SAVE, {
+      handle: { type: TYPE, handle: `brand-${brandId}` },
+      metaobject: { fields },
+    });
+    refuse(saved.metaobjectUpsert.userErrors);
+    return { shopifyId: saved.metaobjectUpsert.metaobject.id };
+  } catch (error) {
+    throw withHint(error);
+  }
 }
 
 const postForm = (url, form) => fetch(url, { method: "POST", body: form });

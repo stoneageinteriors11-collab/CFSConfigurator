@@ -3,7 +3,7 @@
 import ExcelJS from "exceljs";
 import { callShopify } from "../import/shopify-writes.server.js";
 import { readCsvRows } from "../import/stock-file.js";
-import { ensureDefinition, syncBrand, TYPE } from "./metaobject.server.js";
+import { syncBrand, TYPE } from "./metaobject.server.js";
 import { parseBrandRows } from "./rules.js";
 
 const LIST = `#graphql
@@ -62,7 +62,6 @@ export async function readBrandFile(bytes, fileName) {
 
 /** Makes a cfs_brand entry for each CFS brand. Running it again only refreshes them. */
 export async function loadCfsBrands(graphql, rows) {
-  await ensureDefinition(graphql);
   let made = 0;
   const failed = [];
   for (const { id, name } of rows) {

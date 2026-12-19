@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ensureDefinition, syncBrand, uploadImage } from "../../app/brands/metaobject.server.js";
+import { syncBrand, uploadImage } from "../../app/brands/metaobject.server.js";
 
 /** A fake graphql that answers by the operation named in the query and records the calls. */
 function fake(answers) {
@@ -14,13 +14,9 @@ function fake(answers) {
   return { graphql, calls };
 }
 
-test("a missing type is reported with its fields, and an existing one is left alone", async () => {
-  const none = fake({ CfsBrandDefinition: { metaobjectDefinitionByType: null } });
-  await assert.rejects(ensureDefinition(none.graphql), /type "cfs_brand" does not exist.*brand_id \(number_integer\).*logo \(file_reference\)/s);
-  assert.deepEqual(none.calls.map((c) => c.name), ["CfsBrandDefinition"]);
-  const there = fake({ CfsBrandDefinition: { metaobjectDefinitionByType: { id: "gid://d/1" } } });
-  await ensureDefinition(there.graphql);
-  assert.deepEqual(there.calls.map((c) => c.name), ["CfsBrandDefinition"]);
+test("a missing type is reported with the fields it needs", async () => {
+  const shop = fake({ CfsSaveBrand: { metaobjectUpsert: { metaobject: null, userErrors: [{ message: "Definition does not exist for type cfs_brand" }] } } });
+  await assert.rejects(syncBrand(shop.graphql, { brandId: 1, shopper: { name: "x" }, images: {} }), /type "cfs_brand" must be set up.*brand_id \(number_integer\).*logo \(file_reference\)/s);
 });
 
 test("saving twice uses the same handle, and empty values are not sent", async () => {
