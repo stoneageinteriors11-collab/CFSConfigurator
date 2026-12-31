@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useFetcher } from "react-router";
 import { RunProgress } from "../import/run-progress.jsx";
 import { PicturesBox } from "./pictures-box.jsx";
+import Button from "../ui/button.jsx";
 
 const LABEL = { display: "grid", gap: "4px", fontSize: "13px" };
 
@@ -80,9 +81,9 @@ export function NewProductsPanel({ canWrite }) {
             <input ref={refs.options} type="file" accept=".csv" />
           </label>
           <s-stack direction="inline" gap="base">
-            <s-button loading={busy || undefined} disabled={!canWrite || undefined} onClick={prepare}>
+            <Button loading={busy || undefined} disabled={!canWrite || undefined} onClick={prepare}>
               Prepare
-            </s-button>
+            </Button>
           </s-stack>
         </s-stack>
         {prepared?.problems?.length > 0 && (
@@ -109,14 +110,14 @@ export function NewProductsPanel({ canWrite }) {
             ))}
           </div>
           <s-stack direction="inline" gap="base">
-            <s-button onClick={() => save("Product.csv", prepared.files.products)}>Download Product file</s-button>
-            <s-button onClick={() => save("Variant.csv", prepared.files.variants)}>Download Variant file</s-button>
-            <s-button onClick={() => save("Gallery.csv", prepared.files.gallery)}>Download Gallery file</s-button>
+            <Button onClick={() => save("Product.csv", prepared.files.products)}>Download Product file</Button>
+            <Button onClick={() => save("Variant.csv", prepared.files.variants)}>Download Variant file</Button>
+            <Button onClick={() => save("Gallery.csv", prepared.files.gallery)}>Download Gallery file</Button>
           </s-stack>
           <p>
-            <s-button variant="primary" loading={importer.state !== "idle" || undefined} disabled={!canWrite || undefined} onClick={startImport}>
+            <Button variant="primary" loading={importer.state !== "idle" || undefined} disabled={!canWrite || undefined} onClick={startImport}>
               Import {prepared.counts.products} products
-            </s-button>
+            </Button>
           </p>
           {answer?.errors && (
             <s-banner tone="critical" heading="Not imported">
@@ -138,9 +139,9 @@ export function NewProductsPanel({ canWrite }) {
                 finished importing.
               </s-paragraph>
               <p>
-                <s-button loading={optionImporter.state !== "idle" || undefined} disabled={!canWrite || undefined} onClick={startOptions}>
+                <Button loading={optionImporter.state !== "idle" || undefined} disabled={!canWrite || undefined} onClick={startOptions}>
                   Import choices
-                </s-button>
+                </Button>
               </p>
               {optionImporter.data?.errors && (
                 <s-banner tone="critical" heading="Choices not imported">

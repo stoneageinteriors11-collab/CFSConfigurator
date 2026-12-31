@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { froogleRows, pickFroogle } from "./froogle-pick.js";
 import { RemoveSection } from "./remove-section.jsx";
+import Button from "../ui/button.jsx";
 
 const LABEL = { display: "grid", gap: "4px", fontSize: "13px" };
 const FILES = [
@@ -73,9 +74,9 @@ export function FroogleSection({ read, Result }) {
             </label>
           ))}
           <s-stack direction="inline" gap="base">
-            <s-button variant="primary" disabled={!(files.products && files.variants) || undefined} loading={busy ? true : undefined} onClick={make}>
+            <Button variant="primary" disabled={!(files.products && files.variants) || undefined} loading={busy ? true : undefined} onClick={make}>
               Make the options file
-            </s-button>
+            </Button>
           </s-stack>
           {error && <s-banner tone="critical" heading={error} />}
         </s-stack>

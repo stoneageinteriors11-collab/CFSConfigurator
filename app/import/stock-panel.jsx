@@ -1,6 +1,7 @@
 // The Stock tab: export the quantities, edit them, preview and import.
 import { useRef, useState } from "react";
 import { DownloadProblems, useDownload } from "./panels.jsx";
+import Button from "../ui/button.jsx";
 
 const FIELD = { font: "inherit", padding: "6px 8px", borderRadius: "8px", border: "1px solid #8a8a8a" };
 const LABEL = { display: "grid", gap: "4px", fontSize: "13px" };
@@ -109,9 +110,9 @@ export function StockPanel({ canWrite, locations, vendors }) {
           }} />
           <s-stack direction="inline" gap="base">
             <input ref={fileInput} type="file" accept=".xlsx,.csv" aria-label="Stock file (.xlsx or .csv)" onChange={reset} />
-            <s-button variant="primary" loading={busy === "preview" || undefined} disabled={busy === "import" || undefined} onClick={preview}>
+            <Button variant="primary" loading={busy === "preview" || undefined} disabled={busy === "import" || undefined} onClick={preview}>
               Preview
-            </s-button>
+            </Button>
           </s-stack>
         </s-stack>
       </s-section>
@@ -124,14 +125,14 @@ export function StockPanel({ canWrite, locations, vendors }) {
             <input style={FIELD} type="number" min="1" value={part} onChange={(e) => setPart(e.target.value)} />
           </label>
           <s-stack direction="inline" gap="base">
-            <s-button
+            <Button
               loading={download.busy || undefined}
               onClick={() =>
                 download.start(`/app/import/stock?${new URLSearchParams({ location, brand, part })}`)
               }
             >
               Download stock
-            </s-button>
+            </Button>
           </s-stack>
           <DownloadProblems errors={download.errors} />
           {download.note && <s-banner tone="info" heading={download.note} />}
@@ -165,9 +166,9 @@ export function StockPanel({ canWrite, locations, vendors }) {
             )}
             {ready && canWrite && (
               <s-stack direction="inline" gap="base">
-                <s-button variant="primary" loading={busy === "import" || undefined} disabled={busy === "preview" || undefined} onClick={apply}>
+                <Button variant="primary" loading={busy === "import" || undefined} disabled={busy === "preview" || undefined} onClick={apply}>
                   Import {plan.changes.length} changes
-                </s-button>
+                </Button>
               </s-stack>
             )}
             {ready && !canWrite && <s-text>Importing is not switched on for this store.</s-text>}

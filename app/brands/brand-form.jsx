@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { useRevalidator } from "react-router";
 import { CATEGORIES, SECTIONS } from "./fields.js";
+import Button from "../ui/button.jsx";
 
 const INPUT = { font: "inherit", padding: "8px 10px", borderRadius: "8px", border: "1px solid #c9cccf", width: "100%", boxSizing: "border-box" };
 const LABEL = { display: "grid", gap: "4px", fontSize: "13px", fontWeight: 600 };
@@ -74,12 +75,12 @@ function Section({ section }) {
         ))}
         {section.id === "display" && (
           <div>
-            <s-button>Update Products</s-button>
+            <Button>Update Products</Button>
           </div>
         )}
         {section.id === "pricing" && (
           <div>
-            <s-button>Update Supplier Price</s-button>
+            <Button>Update Supplier Price</Button>
           </div>
         )}
       </div>
@@ -113,9 +114,9 @@ function BrandList({ brands, canWrite, onSync, syncing }) {
               <span style={{ color: "#c0392b" }}>
                 Not in Shopify yet: {b.syncError}{" "}
                 {canWrite && (
-                  <s-button loading={syncing === b.brandId || undefined} onClick={() => onSync(b.brandId)}>
+                  <Button loading={syncing === b.brandId || undefined} onClick={() => onSync(b.brandId)}>
                     Sync again
-                  </s-button>
+                  </Button>
                 )}
               </span>
             )}
@@ -150,9 +151,9 @@ function LoadBrands({ canWrite, onLoaded }) {
       </s-paragraph>
       <input ref={input} type="file" accept=".xlsx,.csv" />
       <div style={{ marginTop: "8px" }}>
-        <s-button loading={busy || undefined} disabled={!canWrite || undefined} onClick={load}>
+        <Button loading={busy || undefined} disabled={!canWrite || undefined} onClick={load}>
           Load CFS brands
-        </s-button>
+        </Button>
       </div>
       {answer?.errors && (
         <s-banner tone="critical" heading="Nothing was loaded">

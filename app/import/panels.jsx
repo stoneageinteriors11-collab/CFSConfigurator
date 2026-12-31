@@ -1,5 +1,6 @@
 // The Export box of each Import tab, and the choice of what to publish on import.
 import { useEffect, useState } from "react";
+import Button from "../ui/button.jsx";
 
 const FIELD = { font: "inherit", padding: "6px 8px", borderRadius: "8px", border: "1px solid #8a8a8a" };
 const LABEL = { display: "grid", gap: "4px", fontSize: "13px" };
@@ -93,9 +94,9 @@ function Download({ label, path }) {
   return (
     <>
       <s-stack direction="inline" gap="base">
-        <s-button loading={download.busy || undefined} onClick={() => download.start(path())}>
+        <Button loading={download.busy || undefined} onClick={() => download.start(path())}>
           {label}
-        </s-button>
+        </Button>
       </s-stack>
       <DownloadProblems errors={download.errors} />
       {download.note && <s-banner tone="info" heading={download.note} />}

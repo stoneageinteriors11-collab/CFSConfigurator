@@ -19,6 +19,7 @@ import { startImport } from "../import/start-import.server.js";
 import { listChannels, publishChoice } from "../import/publish.server.js";
 import { DownloadProblems, ExportSection, PublishChoice, useDownload } from "../import/panels.jsx";
 import { money } from "../orders/format.js";
+import Button from "../ui/button.jsx";
 
 export const loader = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
@@ -594,9 +595,9 @@ function ImportPanel({ tab, canWrite, channels, vendors }) {
         <s-stack direction="block" gap="base">
           <s-paragraph>{tab.intro} Preview first: nothing in the shop changes until you press Import.</s-paragraph>
           <s-stack direction="inline" gap="base">
-            <s-button loading={sample.busy || undefined} onClick={() => sample.start(tab.sample)}>
+            <Button loading={sample.busy || undefined} onClick={() => sample.start(tab.sample)}>
               Download sample
-            </s-button>
+            </Button>
           </s-stack>
           <DownloadProblems errors={sample.errors} />
           <s-stack direction="inline" gap="base">
@@ -607,9 +608,9 @@ function ImportPanel({ tab, canWrite, channels, vendors }) {
               aria-label={`${tab.label} sheet (.xlsx)`}
               onChange={(event) => setChosen(signature(event.target.files[0]))}
             />
-            <s-button variant="primary" loading={busy || undefined} onClick={preview}>
+            <Button variant="primary" loading={busy || undefined} onClick={preview}>
               Preview
-            </s-button>
+            </Button>
           </s-stack>
         </s-stack>
       </s-section>
@@ -636,9 +637,9 @@ function ImportPanel({ tab, canWrite, channels, vendors }) {
                       : "Updates cannot be undone from here, so export first to keep a copy of the old values."}
                   </s-text>
                   <PublishChoice tab={tab.id} channels={channels} choice={choice} onChange={setChoice} />
-                  <s-button variant="primary" loading={importing || undefined} onClick={startImporting}>
+                  <Button variant="primary" loading={importing || undefined} onClick={startImporting}>
                     Import {label}
-                  </s-button>
+                  </Button>
                 </s-stack>
               ) : (
                 !answer?.runId && (
@@ -689,9 +690,9 @@ export default function ImportPage() {
       <s-section>
         <s-stack direction="inline" gap="small-200">
           {[...TABS, { id: "newproducts", label: "New products" }, { id: "stock", label: "Stock" }, { id: "convert", label: "Convert from CFS" }].map((t) => (
-            <s-button key={t.id} variant={t.id === tabId ? "primary" : "secondary"} onClick={() => setTab(t.id)}>
+            <Button key={t.id} variant="secondary" colour={t.id === tabId ? "navy" : undefined} onClick={() => setTab(t.id)}>
               {t.label}
-            </s-button>
+            </Button>
           ))}
         </s-stack>
       </s-section>

@@ -1,6 +1,7 @@
 // Under the Products tab: make the file that links colours.
 import { useState } from "react";
 import { DownloadProblems, useDownload } from "./panels.jsx";
+import Button from "../ui/button.jsx";
 
 const FIELD = { font: "inherit", padding: "6px 8px", borderRadius: "8px", border: "1px solid #8a8a8a" };
 const LABEL = { display: "grid", gap: "4px", fontSize: "13px" };
@@ -19,13 +20,13 @@ function LinkColours() {
         <input style={FIELD} value={text} onChange={(e) => setText(e.target.value)} placeholder="2000001=White, 2000002=Grey" />
       </label>
       <s-stack direction="inline" gap="base">
-        <s-button
+        <Button
           loading={download.busy || undefined}
           disabled={!text.trim() || undefined}
           onClick={() => download.start(`/app/import/helpers?${new URLSearchParams({ colours: text })}`)}
         >
           Download the colours file
-        </s-button>
+        </Button>
       </s-stack>
       <DownloadProblems errors={download.errors} />
     </s-stack>

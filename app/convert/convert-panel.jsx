@@ -5,6 +5,7 @@ import { BulkSection } from "./bulk-section.jsx";
 import { csvParser } from "./csv.js";
 import { FroogleSection } from "./froogle-section.jsx";
 import { FILES, rowPicker, rowsFor } from "./pick.js";
+import Button from "../ui/button.jsx";
 
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const MAX_IDS = 40000;
@@ -52,14 +53,14 @@ function Result({ result }) {
             <s-paragraph>Download each file and upload it on its tab, in the order of the numbers.</s-paragraph>
             <s-stack direction="inline" gap="base">
               {result.files.length > 3 && (
-                <s-button variant="primary" onClick={() => result.files.forEach(saveWorkbook)}>
+                <Button variant="primary" onClick={() => result.files.forEach(saveWorkbook)}>
                   Download all
-                </s-button>
+                </Button>
               )}
               {result.files.map((file) => (
-                <s-button key={file.name} onClick={() => saveWorkbook(file)}>
+                <Button key={file.name} onClick={() => saveWorkbook(file)}>
                   {file.name}
-                </s-button>
+                </Button>
               ))}
             </s-stack>
           </>
@@ -73,7 +74,7 @@ function Result({ result }) {
                 </s-list-item>
               ))}
             </s-unordered-list>
-            <s-button onClick={() => saveProblems(result.problems)}>Download the full list</s-button>
+            <Button onClick={() => saveProblems(result.problems)}>Download the full list</Button>
           </s-banner>
         )}
         {result.warnings.length > 0 && (
@@ -202,9 +203,9 @@ export function ConvertPanel({ canWrite, channels }) {
           </label>
           {files.shopify && (
             <s-stack direction="inline" gap="base">
-              <s-button onClick={() => allFromExport().catch((problem) => setError(problem.message))}>
+              <Button onClick={() => allFromExport().catch((problem) => setError(problem.message))}>
                 Use every product in the Shopify export
-              </s-button>
+              </Button>
             </s-stack>
           )}
           <label style={LABEL}>
@@ -215,14 +216,14 @@ export function ConvertPanel({ canWrite, channels }) {
             </select>
           </label>
           <s-stack direction="inline" gap="base">
-            <s-button
+            <Button
               variant="primary"
               disabled={!ready || undefined}
               loading={status ? true : undefined}
               onClick={convert}
             >
               Convert
-            </s-button>
+            </Button>
           </s-stack>
           {status && <s-text>{status}</s-text>}
           {error && <s-banner tone="critical" heading={error} />}

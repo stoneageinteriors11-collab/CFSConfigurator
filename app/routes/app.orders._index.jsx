@@ -4,6 +4,7 @@ import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { countNeedingAttention, listOrders, pageOf, viewOf } from "../orders/order-list.server.js";
 import { dateTime, matchBadge, money, paymentLabel } from "../orders/format.js";
+import Button from "../ui/button.jsx";
 
 export const loader = async ({ request }) => {
   const { session } = await authenticate.admin(request);
@@ -30,12 +31,12 @@ export default function Orders() {
   return (
     <s-page heading={attention ? "Orders needing attention" : "Orders"}>
       <s-stack direction="inline" gap="small-200" paddingBlockEnd="base">
-        <s-button href={pageUrl("all", 1)} variant={attention ? "secondary" : "primary"}>
+        <Button href={pageUrl("all", 1)} variant="secondary" colour={attention ? undefined : "navy"}>
           All orders
-        </s-button>
-        <s-button href={pageUrl("attention", 1)} variant={attention ? "primary" : "secondary"}>
+        </Button>
+        <Button href={pageUrl("attention", 1)} variant="secondary" colour={attention ? "navy" : undefined}>
           Needs attention ({attentionCount})
-        </s-button>
+        </Button>
       </s-stack>
 
       {attention && orders.length > 0 && (
@@ -92,8 +93,8 @@ export default function Orders() {
       </s-section>
       {(hasPreviousPage || hasNextPage) && (
         <s-stack direction="inline" gap="base" justifyContent="center" padding="base">
-          {hasPreviousPage && <s-button href={pageUrl(view, page - 1)}>Newer orders</s-button>}
-          {hasNextPage && <s-button href={pageUrl(view, page + 1)}>Older orders</s-button>}
+          {hasPreviousPage && <Button href={pageUrl(view, page - 1)}>Newer orders</Button>}
+          {hasNextPage && <Button href={pageUrl(view, page + 1)}>Older orders</Button>}
         </s-stack>
       )}
     </s-page>

@@ -1,6 +1,7 @@
 // Shows the variants that are really choices, and deletes them after a backup and a confirmation.
 import { useState } from "react";
 import { backupCsv } from "./froogle-remove.js";
+import Button from "../ui/button.jsx";
 
 function download(name, text) {
   const url = URL.createObjectURL(new Blob(["\uFEFF", text], { type: "text/csv" }));
@@ -77,7 +78,7 @@ export function RemoveSection({ removals, backup, send }) {
           </s-stack>
         ))}
         <s-stack direction="inline" gap="base">
-          <s-button
+          <Button
             disabled={!complete || undefined}
             onClick={() => {
               download("removed-variants-backup.csv", backupCsv(backup));
@@ -85,7 +86,7 @@ export function RemoveSection({ removals, backup, send }) {
             }}
           >
             Download backup
-          </s-button>
+          </Button>
         </s-stack>
         {!complete && <s-banner tone="critical" heading="The backup is incomplete. Make the options file again." />}
         <s-checkbox
@@ -95,9 +96,9 @@ export function RemoveSection({ removals, backup, send }) {
           onChange={(event) => setSure(event.target.checked)}
         />
         <s-stack direction="inline" gap="base">
-          <s-button tone="critical" disabled={!(saved && sure) || undefined} loading={busy ? true : undefined} onClick={remove}>
+          <Button tone="critical" disabled={!(saved && sure) || undefined} loading={busy ? true : undefined} onClick={remove}>
             Delete {ids.length} variants
-          </s-button>
+          </Button>
         </s-stack>
         {error && <s-banner tone="critical" heading={error} />}
       </s-stack>

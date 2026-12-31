@@ -1470,27 +1470,27 @@
     "semantic_hash": ""
   },
   "app/convert/froogle-section.jsx": {
-    "mtime": 1798704404.6504073,
-    "seen": 1798704543.028065,
-    "ast_hash": "fb13fcaa156d7d8c4c7bd1cd41616ee1",
+    "mtime": 1798713416.614343,
+    "seen": 1798713642.4066818,
+    "ast_hash": "b6073cd68a4fdce1025c92c0e09ca553",
     "semantic_hash": ""
   },
   "app/convert/froogle.js": {
-    "mtime": 1798704492.34402,
-    "seen": 1798704543.028065,
-    "ast_hash": "c4cfb669f5dc293bcac9d57017db849f",
+    "mtime": 1798713394.6580393,
+    "seen": 1798713642.4066818,
+    "ast_hash": "648c34ac7db24165630d5f766d94d579",
     "semantic_hash": ""
   },
   "app/routes/app.import.froogle.jsx": {
-    "mtime": 1798703964.5770836,
-    "seen": 1798704137.515214,
-    "ast_hash": "78598613c97f3b035249a94f0711c4fe",
+    "mtime": 1798713487.7665398,
+    "seen": 1798713642.4066818,
+    "ast_hash": "10927cf0495d28ebb5ccf0c7184f942b",
     "semantic_hash": ""
   },
   "test/converter/froogle.test.js": {
-    "mtime": 1798704491.477165,
-    "seen": 1798704543.0290635,
-    "ast_hash": "1f86799566eddda36933f323d70ed4a5",
+    "mtime": 1798713487.8222027,
+    "seen": 1798713642.4076834,
+    "ast_hash": "b9231f13e7ec3e9e5da80bb487e53d89",
     "semantic_hash": ""
   },
   "docs/GO-LIVE-CHECKLIST.md": {
@@ -1587,6 +1587,18 @@
     "mtime": 1797668696.448032,
     "seen": 1798704137.515214,
     "ast_hash": "e26f7bf0228db0ec5127d3045f2d53d7",
+    "semantic_hash": ""
+  },
+  "app/convert/froogle-remove.js": {
+    "mtime": 1798713487.7948503,
+    "seen": 1798713642.4066818,
+    "ast_hash": "17bad90e90ac0c9eb47d7aae1f6cb2a4",
+    "semantic_hash": ""
+  },
+  "app/convert/remove-section.jsx": {
+    "mtime": 1798713416.4706194,
+    "seen": 1798713642.4066818,
+    "ast_hash": "2f25e5387e8951385ec9575c56de3f9f",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -5,6 +5,7 @@ import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { loadDashboard } from "../dashboard/dashboard.server.js";
 import { dateTime, matchBadge, money, paymentLabel } from "../orders/format.js";
+import Button from "../ui/button.jsx";
 
 export const loader = async ({ request }) => {
   const { session } = await authenticate.admin(request);
@@ -13,15 +14,15 @@ export const loader = async ({ request }) => {
 
 const RUN_TONE = { done: "success", running: "info", stopped: "critical" };
 
-function Figure({ label, value, note }) {
+function Figure({ label, value, note, accent }) {
   return (
-    <s-box padding="base" border="base" borderRadius="base">
+    <div style={{ borderTop: `4px solid ${accent}`, borderRadius: "8px", background: "#f6f8fa", padding: "12px" }}>
       <s-stack direction="block" gap="small-200">
         <s-text color="subdued">{label}</s-text>
         <s-heading>{value}</s-heading>
         <s-text color="subdued">{note}</s-text>
       </s-stack>
-    </s-box>
+    </div>
   );
 }
 
@@ -33,20 +34,21 @@ export default function Home() {
       {attention > 0 && (
         <s-banner tone="critical" heading={`${attention} order${attention === 1 ? "" : "s"} to check before fulfilling`}>
           <s-paragraph>The price or choices differ from what the app priced.</s-paragraph>
-          <s-button href="/app/orders?view=attention">See them</s-button>
+          <Button href="/app/orders?view=attention">See them</Button>
         </s-banner>
       )}
 
       <s-section heading="Last 30 days">
         <s-grid gridTemplateColumns="repeat(auto-fit, minmax(180px, 1fr))" gap="base">
           <Figure
+            accent="#2e7d46"
             label="Sales through the configurator"
             value={money(sales.totalCents, sales.currency)}
             note={`${sales.orders} paid order${sales.orders === 1 ? "" : "s"}${sales.tests ? `, ${sales.tests} test left out` : ""}`}
           />
-          <Figure label="Checkouts started" value={checkouts.started} note={`${checkouts.paid} became an order`} />
-          <Figure label="Checkouts that failed" value={checkouts.failed} note="Shopper could not reach payment" />
-          <Figure label="Baskets with items" value={baskets} note="Changed in this period" />
+          <Figure accent="#2f4560" label="Checkouts started" value={checkouts.started} note={`${checkouts.paid} became an order`} />
+          <Figure accent="#b9444f" label="Checkouts that failed" value={checkouts.failed} note="Shopper could not reach payment" />
+          <Figure accent="#e0bf63" label="Baskets with items" value={baskets} note="Changed in this period" />
         </s-grid>
       </s-section>
 
@@ -102,9 +104,9 @@ export default function Home() {
             </s-stack>
           ))}
           <s-stack direction="inline" gap="base">
-            <s-button href="/app/import">Import and export</s-button>
-            <s-button href="/app/import/history">Import history</s-button>
-            <s-button href="/app/products">Product check</s-button>
+            <Button href="/app/import">Import and export</Button>
+            <Button href="/app/import/history">Import history</Button>
+            <Button href="/app/products">Product check</Button>
           </s-stack>
         </s-stack>
       </s-section>

@@ -8,6 +8,7 @@ import { staffFrom } from "../import/staff.server.js";
 import { cleanupRun } from "../import/cleanup-run.server.js";
 import { runPlans, runView, startRestore, withRestorable } from "../import/import-run.server.js";
 import { ResultRows, RunProgress } from "../import/run-progress.jsx";
+import Button from "../ui/button.jsx";
 
 const HISTORY_LENGTH = 50;
 
@@ -93,13 +94,13 @@ export default function ImportHistory() {
         }}
       >
         <input type="hidden" name="backupId" value={result.backupId} />
-        <s-button
+        <Button
           type="submit"
           loading={restoring === result.backupId || undefined}
           disabled={busy || undefined}
         >
           Restore
-        </s-button>
+        </Button>
       </Form>
     ) : null;
 
@@ -166,9 +167,9 @@ export default function ImportHistory() {
                     This import stopped part-way. A product marked Check this product can be restored
                     above. Options it made that no product uses can be removed here.
                   </s-text>
-                  <s-button type="submit" disabled={busy || undefined}>
+                  <Button type="submit" disabled={busy || undefined}>
                     Remove leftover options
-                  </s-button>
+                  </Button>
                 </s-stack>
               </Form>
             )}

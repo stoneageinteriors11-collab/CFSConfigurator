@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { PublishChoice } from "../import/panels.jsx";
 import { bulkUpload } from "./bulk.js";
+import Button from "../ui/button.jsx";
 
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -81,22 +82,22 @@ export function BulkSection({ ids, ready, canWrite, channels, prepare, saveProbl
           This writes to the shop now, and changes products already there to match CFS
         </label>
         <s-stack direction="inline" gap="base">
-          <s-button
+          <Button
             variant="primary"
             disabled={!ready || !agreed || !canWrite || undefined}
             loading={running || undefined}
             onClick={upload}
           >
             Convert and upload
-          </s-button>
+          </Button>
           {running && (
-            <s-button
+            <Button
               onClick={() => {
                 stop.current = true;
               }}
             >
               Stop after this batch
-            </s-button>
+            </Button>
           )}
         </s-stack>
         {running && step && <s-text>{step}</s-text>}
@@ -115,7 +116,7 @@ export function BulkSection({ ids, ready, canWrite, channels, prepare, saveProbl
                     </s-list-item>
                   ))}
                 </s-unordered-list>
-                <s-button onClick={() => saveProblems(progress.problems)}>Download the full list</s-button>
+                <Button onClick={() => saveProblems(progress.problems)}>Download the full list</Button>
               </>
             )}
           </s-banner>
