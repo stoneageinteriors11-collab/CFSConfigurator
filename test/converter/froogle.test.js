@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { convertFroogle } from "../../app/convert/froogle.js";
-import { pickFroogle } from "../../app/convert/froogle-pick.js";
+import { csvParser } from "../../app/convert/csv.js";
+import { froogleRows, pickFroogle } from "../../app/convert/froogle-pick.js";
 import { buildProduct } from "../../app/import/build-product.js";
 import { checkRows } from "../../app/import/check-rows.js";
 import { readWorkbook } from "../../app/import/spreadsheet.server.js";
@@ -113,4 +114,22 @@ test("a product that is not in the shop is left out with the reason", async () =
   const { problems, files } = await convert(wardrobe, {});
   assert.equal(files.length, 0);
   assert.match(problems[0].reason, /not in this shop/);
+});
+
+test("the file reader can feed the picker rows, and a file without a needed column is refused", () => {
+  const picker = froogleRows({ label: "Froogle variant file", columns: ["Product Id", "Option"] });
+  const parser = csvParser(picker.add);
+  parser.write("Product Id,Option,Extra\n500,2 Door,x\n");
+  parser.end();
+  assert.deepEqual(picker.rows, [{ "Product Id": "500", Option: "2 Door", iDimensions: "" }]);
+  assert.throws(() => froogleRows({ label: "Froogle variant file", columns: ["headerTxt"] }).add({}), /no "headerTxt" column/);
+});
+
+test("while a trial copy exists, the file holds only trial copies, so no live product is written", async () => {
+  const two = [...wardrobe, row("700", "8", "Select Seat Fabric", "Nabuk 11", "0.00"), row("700", "9", "Select Option", "160cm Table", "3389.99")];
+  const copy = { 99500: [sold("99500", "1", "949.99")] };
+  const { written, warnings, sheet } = await convert(two, { ...wardrobeShop, ...copy, 700: [sold("700", "9", "3389.99")] }, ["500", "700"]);
+  assert.equal(written, 1);
+  assert.deepEqual([...checkRows(sheet).products.keys()], ["99500"]);
+  assert.match(warnings.join("\n"), /1 product left out while trial copies exist/);
 });

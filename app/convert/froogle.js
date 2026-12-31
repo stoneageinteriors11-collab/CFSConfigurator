@@ -39,9 +39,7 @@ function asAttributes(rows) {
   }));
 }
 
-async function productSheet(id, rows, product, { shopVariants, works }) {
-  const own = await inShop(shopVariants, id);
-  const trial = await inShop(shopVariants, TRIAL_PREFIX + id);
+async function productSheet(id, rows, product, { own, trial }, works) {
   const target = trial.size ? trial : own;
   const number = trial.size ? TRIAL_PREFIX + id : id;
   if (!target.size) return { reason: "it is not in this shop (no SKU with its product ID)" };
@@ -125,7 +123,7 @@ async function productSheet(id, rows, product, { shopVariants, works }) {
  * [{ sku, price }]; works(url) resolves true when a picture link loads.
  * Returns { files: [{ name, bytes }], written, problems, warnings }.
  */
-export async function convertFroogle({ products, variants }, lookups) {
+export async function convertFroogle({ products, variants }, { shopVariants, works }) {
   const byId = new Map();
   for (const row of pickFroogle(variants)) {
     if (!byId.has(row["Product Id"])) byId.set(row["Product Id"], []);
@@ -135,9 +133,17 @@ export async function convertFroogle({ products, variants }, lookups) {
   const problems = [];
   const warnings = [];
   let written = 0;
-  for (const [id, rows] of byId) {
+  const shop = new Map();
+  for (const id of byId.keys())
+    shop.set(id, { own: await inShop(shopVariants, id), trial: await inShop(shopVariants, TRIAL_PREFIX + id) });
+  // Trial copies mean the team is still testing, so no live product goes in the file.
+  const testing = [...shop.values()].some((s) => s.trial.size);
+  const wanted = [...byId].filter(([id]) => !testing || shop.get(id).trial.size);
+  const held = byId.size - wanted.length;
+  if (held) warnings.push(`${held} product${held === 1 ? "" : "s"} left out while trial copies exist; delete the copies to include them`);
+  for (const [id, rows] of wanted) {
     const product = products.find((p) => p["Product Id"] === id) ?? {};
-    const sheet = await productSheet(id, rows, product, lookups);
+    const sheet = await productSheet(id, rows, product, shop.get(id), works);
     if (sheet.reason) {
       problems.push({ id, name: product["Product Name"] ?? "", reason: sheet.reason });
       continue;

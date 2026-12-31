@@ -1,6 +1,6 @@
 // For products already in the shop: the two Froogle files in, one options file out.
 import { useState } from "react";
-import { pickFroogle } from "./froogle-pick.js";
+import { froogleRows, pickFroogle } from "./froogle-pick.js";
 
 const LABEL = { display: "grid", gap: "4px", fontSize: "13px" };
 const FILES = [
@@ -11,19 +11,6 @@ const FILES = [
     columns: ["Product Id", "iProAttrId", "headerTxt", "Option", "Price", "CostPrice", "DisplayOrder", "steps", "iProAttrParentId"],
   },
 ];
-
-/** The wanted columns of every row, refusing a file that lacks one. */
-async function rowsOf(read, file, picked) {
-  const rows = await read(picked, {
-    rows: [],
-    add(row) {
-      const missing = file.columns.filter((c) => !(c in row));
-      if (missing.length) throw new Error(`${file.label}: this file has no "${missing[0]}" column`);
-      this.rows.push(Object.fromEntries([...file.columns, "iDimensions"].map((c) => [c, row[c] ?? ""])));
-    },
-  });
-  return rows;
-}
 
 export function FroogleSection({ read, Result }) {
   const [files, setFiles] = useState({});
@@ -36,7 +23,10 @@ export function FroogleSection({ read, Result }) {
     setResult(null);
     setBusy(true);
     try {
-      const [products, all] = [await rowsOf(read, FILES[0], files.products), await rowsOf(read, FILES[1], files.variants)];
+      const [products, all] = [
+        await read(files.products, froogleRows(FILES[0])),
+        await read(files.variants, froogleRows(FILES[1])),
+      ];
       const variants = pickFroogle(all);
       const ids = new Set(variants.map((r) => r["Product Id"]));
       const response = await fetch("/app/import/froogle", {

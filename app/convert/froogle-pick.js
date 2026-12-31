@@ -9,3 +9,14 @@ export function pickFroogle(variants) {
   }
   return variants.filter((row) => headings.get(row["Product Id"]).size > 1);
 }
+
+/** Keeps the wanted columns of every row. add is called on its own by the file reader. */
+export function froogleRows(file) {
+  const rows = [];
+  const add = (row) => {
+    const missing = file.columns.filter((c) => !(c in row));
+    if (missing.length) throw new Error(`${file.label}: this file has no "${missing[0]}" column`);
+    rows.push(Object.fromEntries([...file.columns, "iDimensions"].map((c) => [c, row[c] ?? ""])));
+  };
+  return { rows, add };
+}
