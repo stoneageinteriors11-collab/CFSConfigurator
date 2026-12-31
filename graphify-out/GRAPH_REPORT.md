@@ -1,17 +1,17 @@
 # Graph Report - cfs-configurator  (2026-12-31)
 
 ## Corpus Check
-- 246 files · ~169,584 words
+- 246 files · ~169,818 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 21 file(s) not represented in the graph (top: (none) 8, .csv 7, .toml 3)
 
 ## Summary
-- 1628 nodes · 3722 edges · 93 communities (88 shown, 5 thin omitted)
+- 1628 nodes · 3726 edges · 94 communities (90 shown, 4 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 147 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e339be8d`
+- Built from commit: `e15ef09b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -75,9 +75,9 @@
 - current-options.test.js
 - brand-form.jsx
 - build.js
-- writeWorkbook
+- size-pictures.test.js
 - basket-request.server.js
-- convert-panel.jsx
+- bulk-section.jsx
 - app.brands.action.jsx
 - catalog.js
 - metaobject.server.js
@@ -107,6 +107,7 @@
 - Go-live checklist
 - engines
 - resolutions
+- convert-panel.jsx
 - quote.server.js
 
 ## God Nodes (most connected - your core abstractions)
@@ -141,7 +142,7 @@
 - **Production hosting options** — readme_google_cloud_run_deployment, readme_fly_io_deployment, readme_render_deployment, readme_manual_deployment_guide [EXTRACTED 1.00]
 - **Webhook subscription pitfalls and remedy** — readme_app_specific_webhooks, readme_afterauth_shop_specific_webhooks, readme_admin_created_webhook_hmac_failure, readme_cli_webhook_admin_undefined [INFERRED 0.85]
 
-## Communities (93 total, 5 thin omitted)
+## Communities (94 total, 4 thin omitted)
 
 ### Community 0 - "panels.jsx"
 Cohesion: 0.15
@@ -228,8 +229,8 @@ Cohesion: 0.24
 Nodes (14): addAccessories(), byOrder(), cents(), convertProduct(), groupName(), heading(), isTop(), plain() (+6 more)
 
 ### Community 22 - "costs.test.js"
-Cohesion: 0.16
-Nodes (8): comparable(), sameProduct(), naturalGold, noCost, rebuild(), cfsIdOf(), FIXTURES, rebuild()
+Cohesion: 0.15
+Nodes (6): comparable(), sameProduct(), naturalGold, noCost, rebuild(), naturalGold
 
 ### Community 23 - "@react-router/dev"
 Cohesion: 0.29
@@ -252,8 +253,8 @@ Cohesion: 0.40
 Nodes (5): overrides, p-map, qs, pnpm, overrides
 
 ### Community 28 - "size-pictures.test.js"
-Cohesion: 0.14
-Nodes (11): asEntry(), asShopify(), fakeShop(), searchEntries(), fakeStore(), check(), OTHER, THIRD (+3 more)
+Cohesion: 0.15
+Nodes (10): asEntry(), asShopify(), fakeShop(), searchEntries(), fakeStore(), check(), OTHER, THIRD (+2 more)
 
 ### Community 29 - "start-checkout.server.js"
 Cohesion: 0.05
@@ -320,8 +321,8 @@ Cohesion: 0.20
 Nodes (9): handleRequest(), streamTimeout, addDocumentResponseHeaders, isbot@^5.1.31, react-dom@^18.3.1, @react-router/node@7.18.2, isbot, react-dom (+1 more)
 
 ### Community 46 - "froogle.test.js"
-Cohesion: 0.19
-Nodes (13): pictureSlug(), asAttributes(), convertFroogle(), inShop(), pickFroogle(), productSheet(), TRIAL_PREFIX, TYPE (+5 more)
+Cohesion: 0.15
+Nodes (17): pictureSlug(), asAttributes(), convertFroogle(), inShop(), froogleRows(), pickFroogle(), productSheet(), FILES (+9 more)
 
 ### Community 47 - "callShopify"
 Cohesion: 0.26
@@ -344,8 +345,12 @@ Cohesion: 0.12
 Nodes (15): A. Brands, Approaches considered, B. Numbers, Brands and new products without CFS, C. Linking rows, Constraints and risks, D. Flow, Decisions made after approval (2026-12-19) (+7 more)
 
 ### Community 52 - "importer.test.js"
-Cohesion: 0.20
+Cohesion: 0.25
 Nodes (13): checkChoice(), checkGroup(), checkRows(), parseSizePrices(), productId(), rowChecker(), TYPES, CHOICE (+5 more)
+
+### Community 53 - "ref_node_assert"
+Cohesion: 0.12
+Nodes (5): cfsIdOf(), FIXTURES, rebuild(), texts, FIXTURES
 
 ### Community 54 - "Product upload in the app: one Excel file creates products with their options"
 Cohesion: 0.18
@@ -360,8 +365,8 @@ Cohesion: 0.15
 Nodes (13): MAX_IDS, checkedUrl(), downloadPicture(), isDrawing(), isPublicAddress(), PRIVATE, inspectUrl(), action() (+5 more)
 
 ### Community 57 - "current-options.test.js"
-Cohesion: 0.17
-Nodes (13): currentOptionsWorkbook(), londonDate(), parseProductIds(), findProducts(), loader(), Global Constraints, Option importer stage 2: Download current options. Implementation plan, Review Focus (+5 more)
+Cohesion: 0.11
+Nodes (26): currentOptionsWorkbook(), londonDate(), parseProductIds(), costsOf(), exportRows(), priceColumns(), sheetValues(), sizeList() (+18 more)
 
 ### Community 58 - "brand-form.jsx"
 Cohesion: 0.22
@@ -371,17 +376,17 @@ Nodes (13): BrandList(), BrandPage(), CARD, Control(), Field(), HEAD, INPUT, LAB
 Cohesion: 0.28
 Nodes (14): appProblems(), buildFiles(), catalogRows(), cell(), collectionRows(), foldersOf(), groupBy(), limited() (+6 more)
 
-### Community 60 - "writeWorkbook"
-Cohesion: 0.14
-Nodes (16): costsOf(), exportRows(), priceColumns(), sheetValues(), sizeList(), TYPE_NAMES, writeWorkbook(), graphql (+8 more)
+### Community 60 - "size-pictures.test.js"
+Cohesion: 0.32
+Nodes (4): inspect(), naturalGold, run(), sheet()
 
 ### Community 61 - "basket-request.server.js"
 Cohesion: 0.24
 Nodes (14): add(), changed(), changeQuantity(), handleBasketRequest(), matches(), NOT_FOUND, numericId(), refuse() (+6 more)
 
-### Community 62 - "convert-panel.jsx"
-Cohesion: 0.09
-Nodes (32): BULK_BATCH, bulkUpload(), importFile(), messages(), Refused, answer(), apiFor(), BulkSection() (+24 more)
+### Community 62 - "bulk-section.jsx"
+Cohesion: 0.19
+Nodes (13): BULK_BATCH, bulkUpload(), importFile(), messages(), Refused, answer(), apiFor(), BulkSection() (+5 more)
 
 ### Community 63 - "app.brands.action.jsx"
 Cohesion: 0.23
@@ -436,8 +441,8 @@ Cohesion: 0.37
 Nodes (10): baseName(), chunks(), copyName(), copyPictures(), findCopies(), imageKey(), inShopify(), outsidePictures() (+2 more)
 
 ### Community 76 - "buildProduct"
-Cohesion: 0.11
-Nodes (19): assignmentsFor(), buildProduct(), checkChoices(), checkGroups(), checkRequiredGroups(), choiceIdFor(), costsFor(), hasCost() (+11 more)
+Cohesion: 0.14
+Nodes (18): assignmentsFor(), buildProduct(), checkChoices(), checkGroups(), checkRequiredGroups(), choiceIdFor(), costsFor(), hasCost() (+10 more)
 
 ### Community 77 - "quote-fargo.test.js"
 Cohesion: 0.25
@@ -491,6 +496,10 @@ Nodes (4): load(), noSleep(), setup(), write()
 Cohesion: 0.50
 Nodes (3): CFS live store, Go-live checklist, Urban Deco, before the theme is published
 
+### Community 92 - "convert-panel.jsx"
+Cohesion: 0.22
+Nodes (15): BOX, ConvertPanel(), csvCell(), LABEL, readRows(), Result(), save(), saveProblems() (+7 more)
+
 ### Community 95 - "quote.server.js"
 Cohesion: 0.17
 Nodes (12): accessoryLimit(), ASSIGNMENT_FIELDS, CHOICE_KINDS, displayOf(), GROUP_FIELDS, MAPPING_FIELDS, quoteOrdinaryProduct(), unknownField() (+4 more)
@@ -498,12 +507,12 @@ Nodes (12): accessoryLimit(), ASSIGNMENT_FIELDS, CHOICE_KINDS, displayOf(), GROU
 ## Knowledge Gaps
 - **28 isolated node(s):** `npx`, `@shopify/dev-mcp`, `npx`, `@shopify/dev-mcp`, `Shopify Dev MCP added to template` (+23 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 579 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `exceljs` connect `app.brands.action.jsx` to `spreadsheet.server.js`, `devDependencies`, `Server Rendering Runtime`, `froogle.test.js`?**
+- **Why does `authenticate` connect `shopify.server.js` to `catalog.js`, `app.import.jsx`, `app.import_.history.jsx`, `authenticate`, `callShopify`, `spreadsheet.server.js`, `app.orders.$id.jsx`, `ref_node_test`, `@shopify/shopify-app-react-router`, `staff.quote.jsx`, `accessories-flow.test.js`, `sku.js`, `picture-check.server.js`, `current-options.test.js`, `rules.js`, `start-checkout.server.js`, `app.brands.action.jsx`?**
   _High betweenness centrality (0.026) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `callShopify()` (e.g. with `Task 4: Shopify metaobject and image upload` and `Task 4: Shopify context, reserving IDs, and pictures`) actually correct?**
   _`callShopify()` has 2 INFERRED edges - model-reasoned connections that need verification._
@@ -511,8 +520,8 @@ _Questions this graph is uniquely positioned to answer:_
   _28 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `app.import.jsx` be split into smaller, more focused modules?**
   _Cohesion score 0.14333333333333334 - nodes in this community are weakly interconnected._
-- **Why does `loadConfigurableProduct()` connect `import-run.server.js` to `product-check.server.js`, `check-basket.test.js`, `buildProduct`, `callShopify`, `spreadsheet.server.js`, `accessories-flow.test.js`, `staff.quote.jsx`, `Option importer, stage 1 (read-only preview) Implementation Plan`, `load-product.test.js`, `write-product.test.js`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+- **Why does `exceljs` connect `app.brands.action.jsx` to `spreadsheet.server.js`, `devDependencies`, `Server Rendering Runtime`, `froogle.test.js`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `prepareImport()` (e.g. with `Task 2: Mark products the sheet does not change` and `Task 3: Check shared options against live products`) actually correct?**
   _`prepareImport()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Server Rendering Runtime` be split into smaller, more focused modules?**

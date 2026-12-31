@@ -52,9 +52,9 @@
   "57": "current-options.test.js",
   "58": "brand-form.jsx",
   "59": "build.js",
-  "60": "writeWorkbook",
+  "60": "size-pictures.test.js",
   "61": "basket-request.server.js",
-  "62": "convert-panel.jsx",
+  "62": "bulk-section.jsx",
   "63": "app.brands.action.jsx",
   "64": "catalog.js",
   "65": "metaobject.server.js",
@@ -84,5 +84,6 @@
   "89": "Go-live checklist",
   "90": "engines",
   "91": "resolutions",
+  "92": "convert-panel.jsx",
   "95": "quote.server.js"
 }

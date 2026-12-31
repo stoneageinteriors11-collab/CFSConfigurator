@@ -1,6 +1,7 @@
 // For products already in the shop: the two Froogle files in, one options file out.
 import { useState } from "react";
 import { froogleRows, pickFroogle } from "./froogle-pick.js";
+import { RemoveSection } from "./remove-section.jsx";
 
 const LABEL = { display: "grid", gap: "4px", fontSize: "13px" };
 const FILES = [
@@ -18,6 +19,17 @@ export function FroogleSection({ read, Result }) {
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
 
+  const post = async (data) => {
+    const response = await fetch("/app/import/froogle", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body) throw new Error(body?.errors?.join("; ") ?? `The app answered ${response.status}; try again`);
+    return body;
+  };
+
   const make = async () => {
     setError(null);
     setResult(null);
@@ -29,14 +41,8 @@ export function FroogleSection({ read, Result }) {
       ];
       const variants = pickFroogle(all);
       const ids = new Set(variants.map((r) => r["Product Id"]));
-      const response = await fetch("/app/import/froogle", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ products: products.filter((p) => ids.has(p["Product Id"])), variants }),
-      });
-      const body = await response.json().catch(() => null);
-      if (!response.ok || !body) throw new Error(body?.errors?.join("; ") ?? `The app answered ${response.status}; try again`);
-      setResult(body);
+      const sent = { products: products.filter((p) => ids.has(p["Product Id"])), variants };
+      setResult({ ...(await post(sent)), sent });
     } catch (problem) {
       setError(problem.message);
     } finally {
@@ -50,8 +56,8 @@ export function FroogleSection({ read, Result }) {
         <s-stack direction="block" gap="base">
           <s-paragraph>
             Add the two Froogle files. Every product listed under more than one heading, such as Door and Accessories, is
-            put in one options file for the Options tab. Add-ons take the price the shop has now. Nothing in the shop
-            changes.
+            put in one options file for the Options tab. Add-ons take the price the shop has now. Choices still listed
+            as variants are shown with a backup, and deleted only if you confirm.
           </s-paragraph>
           {FILES.map((file) => (
             <label key={file.key} style={LABEL}>
@@ -75,6 +81,14 @@ export function FroogleSection({ read, Result }) {
         </s-stack>
       </s-section>
       {result && <Result result={result} />}
+      {result?.removals.length > 0 && (
+        <RemoveSection
+          key={result.removals[0].variants[0].id}
+          removals={result.removals}
+          backup={result.backup}
+          send={(remove) => post({ ...result.sent, remove })}
+        />
+      )}
     </>
   );
 }

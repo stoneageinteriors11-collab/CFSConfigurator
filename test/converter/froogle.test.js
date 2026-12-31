@@ -6,6 +6,7 @@ import { froogleRows, pickFroogle } from "../../app/convert/froogle-pick.js";
 import { buildProduct } from "../../app/import/build-product.js";
 import { checkRows } from "../../app/import/check-rows.js";
 import { readWorkbook } from "../../app/import/spreadsheet.server.js";
+import { backupCsv, removeExtras } from "../../app/convert/froogle-remove.js";
 
 const PHOTOS = "https://images.example/images2/Bedrooms/Wardrobe";
 const product = (id) => ({ "Product Id": id, "Product Name": `Product ${id}`, "Thumb Image": `${PHOTOS}/main.jpg` });
@@ -132,4 +133,78 @@ test("while a trial copy exists, the file holds only trial copies, so no live pr
   assert.equal(written, 1);
   assert.deepEqual([...checkRows(sheet).products.keys()], ["99500"]);
   assert.match(warnings.join("\n"), /1 product left out while trial copies exist/);
+});
+
+const variant = (id, choice, price, product = "gid://shopify/Product/1") => ({
+  id: `gid://shopify/ProductVariant/${choice}`,
+  sku: `UD-${id}-${choice}`,
+  price,
+  title: `Title ${choice}`,
+  product: { id: product },
+});
+const fullShop = { 500: [variant("500", "1", "949.99"), variant("500", "2", "1429.99"), variant("500", "3", "259.99")] };
+
+test("the variants that are really choices are listed for removal, and the sizes are not", async () => {
+  const { removals } = await convert(wardrobe, fullShop);
+  assert.deepEqual(removals, [
+    {
+      number: "500",
+      name: "Product 500",
+      productId: "gid://shopify/Product/1",
+      variants: [{ id: "gid://shopify/ProductVariant/3", sku: "UD-500-3", title: "Title 3", price: "259.99" }],
+    },
+  ]);
+});
+
+test("a product already tidied has nothing to remove", async () => {
+  const { removals } = await convert(wardrobe, { 500: fullShop[500].slice(0, 2) });
+  assert.deepEqual(removals, []);
+});
+
+const removals = [
+  { number: "500", name: "P", productId: "gid://shopify/Product/1", variants: [{ id: "v3" }, { id: "v4" }] },
+  { number: "600", name: "Q", productId: "gid://shopify/Product/2", variants: [{ id: "v9" }] },
+];
+
+test("only confirmed variants that are on the removal list are deleted", async () => {
+  const calls = [];
+  const out = await removeExtras(removals, ["v3", "v9", "a-real-size"], async (product, ids) => calls.push([product, ids]));
+  assert.deepEqual(calls, [["gid://shopify/Product/1", ["v3"]], ["gid://shopify/Product/2", ["v9"]]]);
+  assert.deepEqual(out, { deleted: 2, failed: [] });
+});
+
+test("a product Shopify refuses is reported and the others still go", async () => {
+  const out = await removeExtras(removals, ["v3", "v4", "v9"], async (product) => {
+    if (product.endsWith("/1")) throw new Error("no access");
+  });
+  assert.deepEqual(out, { deleted: 1, failed: [{ name: "P", reason: "no access" }] });
+});
+
+test("the backup holds each variant's details, with quotes kept safe", () => {
+  const csv = backupCsv([
+    {
+      id: "v3", sku: "UD-500-3", title: 'Unit "A", tall', price: "259.99", compareAtPrice: "300.00", barcodes: { nodes: [{ value: "123" }] },
+      inventoryQuantity: 4, inventoryPolicy: "DENY", taxable: true,
+      selectedOptions: [{ name: "Size", value: "Unit" }],
+      inventoryItem: { unitCost: { amount: "122.0" }, measurement: { weight: { value: 5, unit: "KILOGRAMS" } } },
+      media: { nodes: [{ preview: { image: { url: "https://cdn/x.jpg" } } }] },
+      product: { handle: "wardrobe", title: "Wardrobe" },
+    },
+  ]);
+  const [head, row] = csv.split("\r\n");
+  assert.match(head, /^"Handle","Product","Variant ID","SKU","Variant"/);
+  assert.equal(
+    row,
+    '"wardrobe","Wardrobe","v3","UD-500-3","Unit ""A"", tall","Size: Unit","259.99","300.00","122.0","123","4","DENY","true","5 KILOGRAMS","https://cdn/x.jpg"',
+  );
+});
+
+test("extras on two products are listed against their own product", async () => {
+  const two = [...fullShop[500], variant("500", "3", "259.99", "gid://shopify/Product/2")];
+  two[3].id = "gid://shopify/ProductVariant/33";
+  const { removals } = await convert(wardrobe, { 500: two });
+  assert.deepEqual(removals.map((r) => [r.productId, r.variants.map((v) => v.id)]), [
+    ["gid://shopify/Product/1", ["gid://shopify/ProductVariant/3"]],
+    ["gid://shopify/Product/2", ["gid://shopify/ProductVariant/33"]],
+  ]);
 });

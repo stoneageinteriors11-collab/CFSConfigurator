@@ -1008,9 +1008,9 @@
     "semantic_hash": ""
   },
   "test/converter/convert.test.js": {
-    "mtime": 1797416887.267619,
-    "seen": 1797417251.9310699,
-    "ast_hash": "f08147f65ea62415c289ab8f88d612d0",
+    "mtime": 1798702554.8114688,
+    "seen": 1798704137.515214,
+    "ast_hash": "b9e7e76bbf26d626f2b32d43eb0f131a",
     "semantic_hash": ""
   },
   "docs/superpowers/specs/2026-12-16-cfs-converter-design.md": {
@@ -1074,15 +1074,15 @@
     "semantic_hash": ""
   },
   "app/convert/convert-panel.jsx": {
-    "mtime": 1797423568.2368467,
-    "seen": 1797423611.8102515,
-    "ast_hash": "4aaedbe583703220ace705cfbbac8c8a",
+    "mtime": 1798703965.1004674,
+    "seen": 1798704137.515214,
+    "ast_hash": "4396e38326482844127afefc34f16c5e",
     "semantic_hash": ""
   },
   "app/convert/convert.js": {
-    "mtime": 1797421258.4659693,
-    "seen": 1797421359.1228485,
-    "ast_hash": "ae9d622db976f2f0f033fc564579b1d6",
+    "mtime": 1798702561.3768346,
+    "seen": 1798704137.515214,
+    "ast_hash": "6e7ed36c2bec1568b5eb21aaa70a1c81",
     "semantic_hash": ""
   },
   "app/convert/csv.js": {
@@ -1461,6 +1461,132 @@
     "mtime": 1797668397.6047752,
     "seen": 1797668456.2621033,
     "ast_hash": "a759293fce44271f5b998ecde764a677",
+    "semantic_hash": ""
+  },
+  "app/convert/froogle-pick.js": {
+    "mtime": 1798703942.4149034,
+    "seen": 1798704137.515214,
+    "ast_hash": "75619de31c25edabf3def0e9aa18b5cc",
+    "semantic_hash": ""
+  },
+  "app/convert/froogle-section.jsx": {
+    "mtime": 1798703964.6216197,
+    "seen": 1798704137.515214,
+    "ast_hash": "342f54b2c14c2998a6dc3b0d2e2e89f7",
+    "semantic_hash": ""
+  },
+  "app/convert/froogle.js": {
+    "mtime": 1798703942.4548953,
+    "seen": 1798704137.515214,
+    "ast_hash": "f0935e672e691f976563b12d79e5cc2b",
+    "semantic_hash": ""
+  },
+  "app/routes/app.import.froogle.jsx": {
+    "mtime": 1798703964.5770836,
+    "seen": 1798704137.515214,
+    "ast_hash": "78598613c97f3b035249a94f0711c4fe",
+    "semantic_hash": ""
+  },
+  "test/converter/froogle.test.js": {
+    "mtime": 1798703922.4871705,
+    "seen": 1798704137.515214,
+    "ast_hash": "d55258c5c981d122852cf3e31b52c363",
+    "semantic_hash": ""
+  },
+  "docs/GO-LIVE-CHECKLIST.md": {
+    "mtime": 1798701407.6083274,
+    "seen": 1798704137.515214,
+    "ast_hash": "372347b8de70ac088a1502ee673a63ae",
+    "semantic_hash": ""
+  },
+  "docs/samples/new-products/pictures/athina-01.png": {
+    "mtime": 1797668696.4410324,
+    "seen": 1798704137.515214,
+    "ast_hash": "f928ccbb8a339dbbb14e8c37e86bfa72",
+    "semantic_hash": ""
+  },
+  "docs/samples/new-products/pictures/athina-02.png": {
+    "mtime": 1797668696.4410324,
+    "seen": 1798704137.515214,
+    "ast_hash": "6b65c1ccb758e30228bd72e165eb27cb",
+    "semantic_hash": ""
+  },
+  "docs/samples/new-products/pictures/athina-cream.png": {
+    "mtime": 1797668696.4420323,
+    "seen": 1798704137.515214,
+    "ast_hash": "f391945e7cf7ca76298307ea5d529f90",
+    "semantic_hash": ""
+  },
+  "docs/samples/new-products/pictures/athina-grey.png": {
+    "mtime": 1797668696.4420323,
+    "seen": 1798704137.515214,
+    "ast_hash": "a563b13ea5e159c532cf8e30d96fb85b",
+    "semantic_hash": ""
+  },
+  "docs/samples/new-products/pictures/athina-thumb.png": {
+    "mtime": 1797668696.4430318,
+    "seen": 1798704137.515214,
+    "ast_hash": "aa4dde5753ead567150b0283b15759c8",
+    "semantic_hash": ""
+  },
+  "docs/samples/new-products/pictures/atlanta-01.png": {
+    "mtime": 1797668696.4430318,
+    "seen": 1798704137.515214,
+    "ast_hash": "86ebab9bc9708a3f0346c09570fbc021",
+    "semantic_hash": ""
+  },
+  "docs/samples/new-products/pictures/atlanta-02.png": {
+    "mtime": 1797668696.4440327,
+    "seen": 1798704137.515214,
+    "ast_hash": "7a73f3b3a3464d2cda87040bb0df9db2",
+    "semantic_hash": ""
+  },
+  "docs/samples/new-products/pictures/atlanta-teal.png": {
+    "mtime": 1797668696.4440327,
+    "seen": 1798704137.515214,
+    "ast_hash": "b99714114950c91cc662854600bed5ad",
+    "semantic_hash": ""
+  },
+  "docs/samples/new-products/pictures/atlanta-thumb.png": {
+    "mtime": 1797668696.4450326,
+    "seen": 1798704137.515214,
+    "ast_hash": "2c3a1fcce96ad39fa4fe81f97d80a1b6",
+    "semantic_hash": ""
+  },
+  "docs/samples/new-products/pictures/oslo-bedside-01.png": {
+    "mtime": 1797668696.4450326,
+    "seen": 1798704137.515214,
+    "ast_hash": "d71baeda60c1ce8b36f13f2426d8ca3d",
+    "semantic_hash": ""
+  },
+  "docs/samples/new-products/pictures/oslo-bedside-02.png": {
+    "mtime": 1797668696.4460318,
+    "seen": 1798704137.515214,
+    "ast_hash": "9624cb7aa43be75222fe5d4876e6e644",
+    "semantic_hash": ""
+  },
+  "docs/samples/new-products/pictures/oslo-bedside-thumb.png": {
+    "mtime": 1797668696.4470336,
+    "seen": 1798704137.515214,
+    "ast_hash": "8472642245e49d5c602ef22e7edaf559",
+    "semantic_hash": ""
+  },
+  "docs/samples/new-products/pictures/oslo-chest-01.png": {
+    "mtime": 1797668696.4470336,
+    "seen": 1798704137.515214,
+    "ast_hash": "ac7f8ad2d41399d3f12378d3c7af4211",
+    "semantic_hash": ""
+  },
+  "docs/samples/new-products/pictures/oslo-chest-02.png": {
+    "mtime": 1797668696.448032,
+    "seen": 1798704137.515214,
+    "ast_hash": "ad51a1c34258090898db48b8c64ceb2f",
+    "semantic_hash": ""
+  },
+  "docs/samples/new-products/pictures/oslo-chest-thumb.png": {
+    "mtime": 1797668696.448032,
+    "seen": 1798704137.515214,
+    "ast_hash": "e26f7bf0228db0ec5127d3045f2d53d7",
     "semantic_hash": ""
   },
   "package-lock.json": {

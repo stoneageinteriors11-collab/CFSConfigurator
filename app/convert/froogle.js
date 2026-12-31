@@ -13,10 +13,15 @@ const ACCESSORY_LIMIT = "5";
 /** The shop's variants of one product number, by their CFS size ID. */
 async function inShop(shopVariants, number) {
   const found = new Map();
+  const all = [];
   for (const variant of await shopVariants(number)) {
     const sku = parseSku(variant.sku);
-    if (sku?.size && sku.key === number) found.set(sku.size, variant);
+    if (sku?.size && sku.key === number) {
+      found.set(sku.size, variant);
+      all.push({ size: sku.size, ...variant });
+    }
   }
+  found.all = all;
   return found;
 }
 
@@ -115,13 +120,15 @@ async function productSheet(id, rows, product, { own, trial }, works) {
       });
   }
   if (noPicture.length) warnings.push(`${id}: no picture for ${noPicture.join(", ")}`);
-  return { groups, choices, sizes: sizeRows, warnings };
+  // Every variant carrying a choice's ID, however many colours repeat it.
+  const extras = target.all.filter((v) => spare.some((r) => r.iProAttrId === v.size));
+  return { groups, choices, sizes: sizeRows, warnings, extras, number };
 }
 
 /**
  * data: { products, variants } (rows of the two Froogle files). shopVariants(number) resolves
- * [{ sku, price }]; works(url) resolves true when a picture link loads.
- * Returns { files: [{ name, bytes }], written, problems, warnings }.
+ * [{ id, sku, title, price, product: { id } }]; works(url) resolves true when a picture link loads.
+ * Returns { files: [{ name, bytes }], written, problems, warnings, removals }.
  */
 export async function convertFroogle({ products, variants }, { shopVariants, works }) {
   const byId = new Map();
@@ -132,6 +139,7 @@ export async function convertFroogle({ products, variants }, { shopVariants, wor
   const all = { groups: [], choices: [], sizes: [] };
   const problems = [];
   const warnings = [];
+  const removals = [];
   let written = 0;
   const shop = new Map();
   for (const id of byId.keys())
@@ -153,7 +161,16 @@ export async function convertFroogle({ products, variants }, { shopVariants, wor
     all.choices.push(...sheet.choices);
     all.sizes.push(...sheet.sizes);
     warnings.push(...sheet.warnings);
+    for (const productId of new Set(sheet.extras.map((v) => v.product?.id)))
+      removals.push({
+        number: sheet.number,
+        name: product["Product Name"] ?? "",
+        productId,
+        variants: sheet.extras
+          .filter((v) => v.product?.id === productId)
+          .map((v) => ({ id: v.id, sku: v.sku, title: v.title, price: v.price })),
+      });
   }
   const files = written ? [{ name: "options.xlsx", bytes: await writeWorkbook(all.groups, all.choices, all.sizes) }] : [];
-  return { files, written, problems, warnings };
+  return { files, written, problems, warnings, removals };
 }
