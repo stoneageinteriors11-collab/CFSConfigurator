@@ -94,6 +94,22 @@ test("accessories are optional add-ons with the same discount", () => {
   assert.match(two.problems.join(), /inside colour/);
 });
 
+test('an "Accessories" heading becomes optional add-ons, priced on top of the variant', () => {
+  const unit = (id, name, price) => row(id, "Select Accessories", name, price, { steps: "2" });
+  const out = convert(
+    [row("1", "Select Door", "2 Door", "899.99"), row("2", "Select Door", "3 Door", "1359.99"), unit("3", "3 Drawers Unit", "249.99"), unit("4", "Extra Shelf", "49.99")],
+    { prices: [sale("100.00")] },
+  );
+  assert.deepEqual(out.problems, []);
+  assert.equal(out.optionName, "Door");
+  assert.deepEqual(out.variants.map((v) => v.label), ["2 Door", "3 Door"]);
+  assert.deepEqual(out.groups, [{ name: "Accessories", required: false, kind: "accessory" }]);
+  assert.deepEqual(out.choices.map((c) => [c.group, c.label, c.price, c.sizes, c.pictureName]), [
+    ["Accessories", "3 Drawers Unit", "192.49", [], "3 Drawers Unit"],
+    ["Accessories", "Extra Shelf", "38.49", [], "Extra Shelf"],
+  ]);
+});
+
 test("it leaves a product out rather than guess", () => {
   const bad = (attrs, pattern, options) => assert.match(convert(attrs, options).problems.join("; "), pattern);
   bad([], /no options/);

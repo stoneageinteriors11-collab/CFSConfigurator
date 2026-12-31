@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BulkSection } from "./bulk-section.jsx";
 import { csvParser } from "./csv.js";
+import { FroogleSection } from "./froogle-section.jsx";
 import { FILES, rowPicker, rowsFor } from "./pick.js";
 
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -173,6 +174,7 @@ export function ConvertPanel({ canWrite, channels }) {
 
   return (
     <>
+      <FroogleSection read={readRows} Result={Result} />
       <s-section>
         <s-stack direction="block" gap="base">
           <s-paragraph>

@@ -114,10 +114,12 @@ export function convertProduct({ id, attrs, accessories, prices, mode }) {
   for (const [name, choices] of groups) {
     const list = [...choices].filter(([, c]) => c.byVariant.size);
     if (!list.length) continue;
+    // Some products list their accessories as options; those are extras the shopper may skip.
+    const addOn = name === "Accessories";
     // Every other group must offer something free on each variant, or its price may not be an extra.
     const free = variantIds.every((v) => list.some(([, c]) => c.byVariant.get(v) === 0));
-    if (name !== "Colour" && !free) problems.push(`cannot tell whether "${name}" prices are extra to the variant price`);
-    out.groups.push({ name, required: true, kind: "option" });
+    if (name !== "Colour" && !addOn && !free) problems.push(`cannot tell whether "${name}" prices are extra to the variant price`);
+    out.groups.push({ name, required: !addOn, kind: addOn ? "accessory" : "option" });
     for (const [label, choice] of list) {
       out.choices.push({ group: name, label, ...priced(choice.byVariant, variantIds), pictureName: label, details: "" });
     }
