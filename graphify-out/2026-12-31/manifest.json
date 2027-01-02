@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "app/routes/app._index.jsx": {
-    "mtime": 1794293846.6733632,
-    "seen": 1794293889.092757,
-    "ast_hash": "235d4e222f9815602b38915444c633e7",
+    "mtime": 1798714327.129087,
+    "seen": 1798714417.2047474,
+    "ast_hash": "da0fe586592d9965a76cd2f58ae4ae71",
     "semantic_hash": ""
   },
   "app/routes/app.jsx": {
@@ -1599,6 +1599,18 @@
     "mtime": 1798713416.4706194,
     "seen": 1798713642.4066818,
     "ast_hash": "2f25e5387e8951385ec9575c56de3f9f",
+    "semantic_hash": ""
+  },
+  "app/dashboard/dashboard.server.js": {
+    "mtime": 1798714299.6348195,
+    "seen": 1798714417.2047474,
+    "ast_hash": "8cc9e1787ff422b14f7c6f3aad1d3da9",
+    "semantic_hash": ""
+  },
+  "test/dashboard/dashboard.test.js": {
+    "mtime": 1798714286.4879954,
+    "seen": 1798714417.2057455,
+    "ast_hash": "34c03db4beb7d159ab5ee13c7ec9903a",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -53,6 +53,9 @@ export const PRODUCT_COLUMNS = [
   "SEO description",
   "Collections",
   "CFS SKU",
+  "Product code",
+  // Other "custom" metafields, as { key: value } in JSON.
+  "Metafields",
 ];
 export const VARIANT_COLUMNS = [
   "Product ID",
@@ -66,6 +69,7 @@ export const VARIANT_COLUMNS = [
   "Made to order",
   "Picture link",
   "SKU",
+  "Variant code",
 ];
 export const STOCK_COLUMNS = ["SKU", "Product", "Size", "Stock"];
 export const COLLECTION_COLUMNS = ["Name", "Tag", "Description", "Picture link", "SEO title", "SEO description"];

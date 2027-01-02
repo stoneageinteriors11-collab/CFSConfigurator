@@ -36,6 +36,41 @@ This is the easiest way. It works out the kind for you, so you can give it a mix
 If you would rather check first, press **Convert** instead. It makes upload files (numbered 1, 2, 3)
 and changes nothing. Upload them on the tabs in that order.
 
+## 2a. New normal products from the Froogle files
+
+Use this for a brand's normal products that are **not in the shop yet**.
+
+1. Open the **Convert from CFS** tab. Find **New products from the Froogle files**.
+2. Add the four files: Froogle product file, Froogle variant file, Shopify product export, gallery file.
+3. To try a few first, type their product IDs. Leave the box empty for every product in the export.
+4. Under **Upload straight to the shop**, tick the confirmation box and press **Convert and upload**.
+   Leave **Make the products active** unticked to keep them as drafts.
+5. Keep the page open. Read **Check these** and **Download the full list** when it ends.
+6. If it stops, press the button again. Nothing is made twice.
+
+Only products in the Shopify export are uploaded. A size marked IN STOCK can be sold past zero; a
+product out of stock cannot be bought. Add quantities on the **Stock** tab. A product listed as having
+other choices also needs **Options for products already in the shop**.
+
+### Fields the app fills
+
+The app creates any field the store does not have. All are product metafields in `custom`, except
+`variant_code`, which is on each variant.
+
+All in namespace `custom`. From the Froogle file: `cfssku` (`SKU`), `product_code` (`Product Code`).
+On variants: `variant_code` (the size's `var_code`, or the Product Code).
+
+From the export: `assembly`, `assembly_required`, `bulletpoint1`, `bulletpoint2`, `bulletpoint3`,
+`bulletpoint4`, `bulletpoint6`, `color`, `color_group`, `condition`, `depth_1`, `dimension_1`,
+`display_order`, `duedate`, `features`, `filt_color`, `filter_material_finish`, `finish`,
+`finish0`, `height`, `height_1`, `inoutstock`, `iproductid`, `material`, `material0`, `material2`,
+`on_water_stock`, `runners`, `seat`, `seat_type`, `seatheight`, `seatingdepth`, `shape`,
+`stock_status`, `style`, `swatchstyle`, `type`, `vnotificationtitle`, `volume`, `volume_cbm`,
+`weightval`, `width`, `width_1`, `withbench`.
+
+Another brand's export may fill other `custom.*` columns the live store defines; those are copied
+too. A column the table does not know is left out and reported.
+
 ## 3. When there are no CFS files: Excel files
 
 Make an Excel file (.xlsx) and upload it on its tab. **Download a sample** or **export a product of the

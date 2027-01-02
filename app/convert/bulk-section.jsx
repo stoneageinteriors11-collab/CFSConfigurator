@@ -49,7 +49,7 @@ export function BulkSection({ ids, ready, canWrite, channels, prepare, saveProbl
     setRunning(true);
     stop.current = false;
     const started = Date.now();
-    setProgress({ done: 0, total: ids.length, uploaded: 0, problems: [] });
+    setProgress({ done: 0, total: ids.length, uploaded: 0, problems: [], warnings: [] });
     try {
       const convert = await prepare(setStep);
       await bulkUpload(apiFor(convert), ids, {
@@ -119,6 +119,15 @@ export function BulkSection({ ids, ready, canWrite, channels, prepare, saveProbl
                 <Button onClick={() => saveProblems(progress.problems)}>Download the full list</Button>
               </>
             )}
+          </s-banner>
+        )}
+        {progress?.warnings?.length > 0 && (
+          <s-banner tone="info" heading={`Check these (${progress.warnings.length})`}>
+            <s-unordered-list>
+              {progress.warnings.slice(-20).map((warning) => (
+                <s-list-item key={warning}>{warning}</s-list-item>
+              ))}
+            </s-unordered-list>
           </s-banner>
         )}
         {error && <s-banner tone="critical" heading={error} />}

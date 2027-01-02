@@ -1,6 +1,7 @@
 // The Products, Variants and Collections sheets: checks their text and turns a product into
 // what Shopify's productSet takes. No Shopify calls here.
 
+import { productMetafields, variantCodeMetafield } from "./metafields.js";
 import { parseSku } from "./sku.js";
 
 const MONEY = /^\d+(\.\d{1,2})?$/;
@@ -28,6 +29,17 @@ export const toHtml = (text) =>
 
 const isHttps = (url) => /^https:\/\/\S+$/i.test(url);
 
+/** { key: value } from the "Metafields" cell; {} when blank, null when it is not that. */
+function metafieldCell(text) {
+  if (!text) return {};
+  try {
+    const value = JSON.parse(text);
+    return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Returns { products: Map id -> product, collections: [], errors }. */
 export function checkCatalog({ products = [], variants = [], collections = [] }) {
   const errors = [];
@@ -47,6 +59,8 @@ export function checkCatalog({ products = [], variants = [], collections = [] })
       continue;
     }
     const photos = list(values["Photo links"]);
+    const metafields = metafieldCell(values.Metafields);
+    if (!metafields) bad('"Metafields" could not be read');
     byId.set(id, {
       id,
       row,
@@ -62,6 +76,8 @@ export function checkCatalog({ products = [], variants = [], collections = [] })
       seoDescription: values["SEO description"],
       collections: list(values.Collections),
       code: values["CFS SKU"] ?? "",
+      productCode: values["Product code"] ?? "",
+      metafields: metafields ?? {},
       variants: [],
     });
   }
@@ -97,6 +113,7 @@ export function checkCatalog({ products = [], variants = [], collections = [] })
       barcode: values.Barcode,
       weight: values["Weight (kg)"],
       picture: values["Picture link"] ?? "",
+      variantCode: values["Variant code"] ?? "",
       // null: the cell is blank, so an existing size keeps its setting.
       madeToOrder: answer ? madeToOrder : null,
       row,
@@ -168,6 +185,10 @@ export function productInput(product, collectionTags = [], collectionIds = []) {
   const links = [...product.photos, ...product.variants.map((v) => v.picture ?? "")].filter(given);
   const names = optionNames(product);
   const valuesOf = (v) => optionValues(names, v);
+  const metafields = [
+    ...(given(product.code ?? "") ? [codeMetafield(product.code)] : []),
+    ...productMetafields(product),
+  ];
   return {
     title: product.title,
     descriptionHtml: toHtml(given(product.description)),
@@ -177,7 +198,7 @@ export function productInput(product, collectionTags = [], collectionIds = []) {
     status: "DRAFT",
     collections: collectionIds.length ? collectionIds : undefined,
     ...seo(product),
-    metafields: given(product.code ?? "") ? [codeMetafield(product.code)] : undefined,
+    metafields: metafields.length ? metafields : undefined,
     productOptions: names.map((name, at) => ({
       name,
       values: [...new Set(product.variants.map((v) => valuesOf(v)[at]))].map((value) => ({ name: value })),
@@ -190,6 +211,7 @@ export function productInput(product, collectionTags = [], collectionIds = []) {
       barcodes: given(v.barcode) ? [{ value: v.barcode }] : undefined,
       file: given(v.picture ?? "") ? picture(v.picture) : undefined,
       inventoryPolicy: v.madeToOrder === false ? "DENY" : "CONTINUE",
+      metafields: given(v.variantCode ?? "") ? [variantCodeMetafield(v.variantCode)] : undefined,
       inventoryItem: {
         tracked: true,
         cost: money(given(v.cost)),

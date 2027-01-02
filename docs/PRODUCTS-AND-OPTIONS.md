@@ -182,3 +182,17 @@ files were received on 16 December 2026:
 | Writing to Shopify and backups | `app/import/write-product.server.js`, `import-run.server.js` |
 | Pricing | `app/pricing/` |
 | Checkout | `app/checkout/` |
+
+## Product and variant codes, and other metafields
+
+New products uploaded from the Froogle files carry:
+
+| Field | On | From |
+|---|---|---|
+| `custom.cfssku` (CFS SKU) | product | Froogle `SKU` |
+| `custom.product_code` (Product Code) | product | Froogle `Product Code` |
+| `custom.variant_code` (Variant Code) | variant | variant file `var_code`, else the Product Code |
+
+The Shopify export's other `custom.*` columns are copied too. `app/import/metafields.js` holds the
+keys and types the app can fill. The Products sheet carries them in `Product code` and `Metafields`
+(JSON), and the Variants sheet in `Variant code`. See `TEAM-GUIDE.md` section 2a for the steps.

@@ -51,10 +51,13 @@ async function uploadBatch(api, ids, { publish, done, wait, onStep }) {
   const problems = [];
   const left = new Set(ids);
   const collections = [];
+  let warnings = [];
   for (;;) {
-    if (!left.size) return { uploaded: 0, problems, collections };
+    if (!left.size) return { uploaded: 0, problems, collections, warnings };
     onStep("Converting and checking pictures");
     const converted = await api.convert([...left], done);
+    // A batch sent again gives its warnings again, so only the last ones count.
+    warnings = converted.warnings ?? [];
     for (const problem of converted.problems) {
       problems.push({ id: problem.id, name: problem.name, reason: problem.reason });
       left.delete(problem.id);
@@ -82,12 +85,12 @@ async function uploadBatch(api, ids, { publish, done, wait, onStep }) {
         for (const file of converted.files.filter((f) => TAB_OF[f.name[0]] === "products"))
           note(await step("Publishing products", file, "products", { ...publish, hold: [...failed.keys()] }));
       problems.push(...failed.values());
-      return { uploaded: [...left].filter((id) => !failed.has(id)).length, problems, collections };
+      return { uploaded: [...left].filter((id) => !failed.has(id)).length, problems, collections, warnings };
     } catch (error) {
       const bad = [...(error.byProduct ?? [])].filter(([id]) => left.has(id));
       if (!bad.length) {
         for (const id of left) problems.push({ id, name: "", reason: error.message });
-        return { uploaded: 0, problems, collections };
+        return { uploaded: 0, problems, collections, warnings };
       }
       // The shop refuses these; the rest of the batch goes again without them.
       for (const [id, reasons] of bad) {
@@ -105,7 +108,7 @@ async function uploadBatch(api, ids, { publish, done, wait, onStep }) {
  * saying what is happening now. stopped() ends the run before the next batch.
  */
 export async function bulkUpload(api, ids, { publish = null, onProgress, onStep = () => {}, stopped = () => false, wait }) {
-  const progress = { done: 0, total: ids.length, uploaded: 0, problems: [] };
+  const progress = { done: 0, total: ids.length, uploaded: 0, problems: [], warnings: [] };
   // Collections made in this run, so a later batch cannot make one a second time.
   const made = new Set();
   for (let at = 0; at < ids.length && !stopped(); at += BULK_BATCH) {
@@ -122,6 +125,7 @@ export async function bulkUpload(api, ids, { publish = null, onProgress, onStep 
     progress.done += batch.length;
     progress.uploaded += result.uploaded;
     progress.problems = [...progress.problems, ...result.problems];
+    progress.warnings = [...new Set([...progress.warnings, ...(result.warnings ?? [])])];
     onProgress?.({ ...progress });
   }
   return progress;

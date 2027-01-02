@@ -1,6 +1,7 @@
 // What an upload would change on a product or collection already in the shop, and the rows an
 // export gives. A blank cell leaves a value as it is; "-" clears it. No Shopify calls here.
 import { codeMetafield, toHtml } from "./catalog.js";
+import { productMetafields, variantCodeMetafield } from "./metafields.js";
 import { parseSku } from "./sku.js";
 
 const CLEAR = "-";
@@ -63,7 +64,14 @@ export function productDiff(product, current) {
   set("vendor", changed(changes, "Brand", product.vendor, current.vendor));
   set("productType", changed(changes, "Product type", product.productType, current.productType));
   const code = changed(changes, "CFS SKU", product.code, current.code?.value);
-  if (code) fields.metafields = [codeMetafield(code)];
+  const now = new Map((current.metafields?.nodes ?? []).map((m) => [m.key, m.value]));
+  const metafields = code ? [codeMetafield(code)] : [];
+  for (const field of productMetafields(product)) {
+    if (text(now.get(field.key)) === text(field.value)) continue;
+    changes.push({ label: field.key, from: short(text(now.get(field.key))), to: short(text(field.value)) });
+    metafields.push(field);
+  }
+  if (metafields.length) fields.metafields = metafields;
   // A collection named for the product takes it by a tag, so that tag is added.
   const joining = product.collectionTags ?? [];
   if (product.tags.length || joining.length) {
@@ -139,6 +147,8 @@ export function productDiff(product, current) {
       const next = changed(changes, at("Made to order"), row.madeToOrder ? "Yes" : "No", now);
       if (next !== undefined) update.inventoryPolicy = next === "Yes" ? "CONTINUE" : "DENY";
     }
+    const variantCode = changed(changes, at("Variant code"), row.variantCode, match.variantCode?.value);
+    if (variantCode) update.metafields = [variantCodeMetafield(variantCode)];
     if (Object.keys(item).length) update.inventoryItem = item;
     if (Object.keys(update).length) variants.push({ id: match.id, ...update });
 
@@ -191,6 +201,7 @@ export function productDiff(product, current) {
           barcodes: row.barcode && row.barcode !== CLEAR ? [{ value: row.barcode }] : undefined,
           inventoryPolicy: row.madeToOrder === false ? "DENY" : "CONTINUE",
           inventoryItem: { sku: row.sku, tracked: true },
+          metafields: row.variantCode ? [variantCodeMetafield(row.variantCode)] : undefined,
           mediaSrc: picture ? [picture] : undefined,
         });
       }

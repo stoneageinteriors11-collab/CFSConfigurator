@@ -15,6 +15,7 @@ const DETAIL = `#graphql
       tags
       seo { title description }
       code: metafield(namespace: "custom", key: "cfssku") { value }
+      metafields(first: 100, namespace: "custom") { nodes { key value } }
       options { id name optionValues { id name } }
       media(first: 20) { nodes { ... on MediaImage { image { url } } } }
       variants(first: 60, after: $after) {
@@ -26,6 +27,7 @@ const DETAIL = `#graphql
           price
           compareAtPrice
           inventoryPolicy
+          variantCode: metafield(namespace: "custom", key: "variant_code") { value }
           barcodes(first: 1) { nodes { value } }
           inventoryItem { unitCost { amount } measurement { weight { value unit } } }
           selectedOptions { name value }
