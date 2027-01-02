@@ -1,27 +1,52 @@
-// New products from the Froogle files: four files in, straight into the shop.
+// New normal products: the Shopify export or the Froogle files, with the gallery file.
 import { useState } from "react";
 import { BulkSection } from "./bulk-section.jsx";
-import { exportIds, NEW_FILES, newRowPicker, newRowsFor } from "./new-products-pick.js";
+import { csvParser } from "./csv.js";
+import { activeIds, exportIds, fileKind, NEW_FILES, newRowPicker, newRowsFor } from "./new-products-pick.js";
 
 const LABEL = { display: "grid", gap: "4px", fontSize: "13px" };
 const BOX = { font: "inherit", padding: "6px 8px", borderRadius: "8px", border: "1px solid #8a8a8a" };
 
+// Enough of a file to hold its header and first row.
+const HEAD_BYTES = 256 * 1024;
+
+async function headerOf(file) {
+  let header = [];
+  const parser = csvParser((row) => {
+    if (!header.length) header = Object.keys(row);
+  });
+  parser.write(await file.slice(0, HEAD_BYTES).text());
+  parser.end();
+  return header;
+}
+
 export function NewProductsSection({ read, canWrite, channels, saveProblems }) {
   const [files, setFiles] = useState({});
   const [text, setText] = useState("");
-  const [inExport, setInExport] = useState([]);
+  const [found, setFound] = useState({});
   const [error, setError] = useState(null);
   const given = [...new Set(text.split(/[\s,;]+/).filter(Boolean))];
-  const ids = given.length ? given : inExport;
-  const ready = NEW_FILES.every((f) => files[f.key]) && ids.length > 0;
+  const inFiles = files.shopify ? (found.shopify ?? []) : (found.products ?? []);
+  const ids = given.length ? given : inFiles;
+  const ready = Boolean(files.products || files.shopify) && ids.length > 0;
 
-  const pick = async (key, file) => {
-    setFiles((f) => ({ ...f, [key]: file }));
-    if (key !== "shopify") return;
+  /** Files are added to those already chosen; each is known by its columns. */
+  const pick = async (chosen) => {
     setError(null);
-    setInExport([]);
     try {
-      if (file) setInExport(exportIds(await read(file, newRowPicker("shopify", null))));
+      for (const file of chosen) {
+        const key = fileKind(await headerOf(file));
+        if (!key) throw new Error(`${file.name}: this is not a Froogle, Shopify export or gallery file`);
+        setFiles((f) => ({ ...f, [key]: file }));
+        if (key === "shopify") {
+          const inExport = exportIds(await read(file, newRowPicker(key, null)));
+          setFound((f) => ({ ...f, shopify: inExport }));
+        }
+        if (key === "products") {
+          const active = activeIds(await read(file, newRowPicker(key, null)));
+          setFound((f) => ({ ...f, products: active }));
+        }
+      }
     } catch (problem) {
       setError(problem.message);
     }
@@ -32,7 +57,7 @@ export function NewProductsSection({ read, canWrite, channels, saveProblems }) {
     const data = {};
     for (const file of NEW_FILES) {
       report(`Reading ${file.label}…`);
-      data[file.key] = await read(files[file.key], newRowPicker(file.key, chosen));
+      data[file.key] = files[file.key] ? await read(files[file.key], newRowPicker(file.key, chosen)) : [];
     }
     return async (batch, skipCollections) => {
       const response = await fetch("/app/import/froogle-new", {
@@ -48,21 +73,31 @@ export function NewProductsSection({ read, canWrite, channels, saveProblems }) {
 
   return (
     <>
-      <s-section heading="New products from the Froogle files">
+      <s-section heading="Upload new products">
         <s-stack direction="block" gap="base">
           <s-paragraph>
-            For normal products that are not in the shop yet. Add the four files, then use the box below to upload them
-            as drafts, with their collections, codes and metafields. A size in stock can be sold past zero; a product out
-            of stock cannot be bought.
+            For normal products that are not in the shop yet. Choose the Shopify export or the Froogle files, and the
+            gallery file, all in one go. Then use the box below to upload them as drafts.
           </s-paragraph>
-          {NEW_FILES.map((file) => (
-            <label key={file.key} style={LABEL}>
-              <span>{file.label}</span>
-              <input type="file" accept=".csv" onChange={(event) => pick(file.key, event.target.files[0])} />
-            </label>
+          <label style={LABEL}>
+            <span>Files</span>
+            <input
+              type="file"
+              accept=".csv"
+              multiple
+              onChange={(event) => {
+                pick([...event.target.files]);
+                event.target.value = "";
+              }}
+            />
+          </label>
+          {NEW_FILES.filter((file) => files[file.key]).map((file) => (
+            <s-text key={file.key}>
+              ✓ {file.label}: {files[file.key].name}
+            </s-text>
           ))}
           <label style={LABEL}>
-            <span>Product IDs, to try a few first. Leave empty for all {inExport.length} in the export.</span>
+            <span>Product IDs, to try a few first. Leave empty for all {inFiles.length} in the files.</span>
             <textarea rows={2} style={BOX} value={text} onChange={(e) => setText(e.target.value)} placeholder="604973, 1273668" />
           </label>
           {error && <s-banner tone="critical" heading={error} />}

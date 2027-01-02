@@ -36,21 +36,30 @@ This is the easiest way. It works out the kind for you, so you can give it a mix
 If you would rather check first, press **Convert** instead. It makes upload files (numbered 1, 2, 3)
 and changes nothing. Upload them on the tabs in that order.
 
-## 2a. New normal products from the Froogle files
+## 2a. Upload new products
 
 Use this for a brand's normal products that are **not in the shop yet**.
 
-1. Open the **Convert from CFS** tab. Find **New products from the Froogle files**.
-2. Add the four files: Froogle product file, Froogle variant file, Shopify product export, gallery file.
-3. To try a few first, type their product IDs. Leave the box empty for every product in the export.
+1. Open the **Convert from CFS** tab. Find **Upload new products**.
+2. Press **Choose files** and select them all in one go. Use either set, plus the gallery file:
+   - the **Shopify product export**, or
+   - the **Froogle product file** and **Froogle variant file**.
+   The app recognises each file and ticks it. Giving both sets fills the most.
+3. To try a few first, type their product IDs. Leave the box empty for all.
 4. Under **Upload straight to the shop**, tick the confirmation box and press **Convert and upload**.
    Leave **Make the products active** unticked to keep them as drafts.
 5. Keep the page open. Read **Check these** and **Download the full list** when it ends.
 6. If it stops, press the button again. Nothing is made twice.
 
-Only products in the Shopify export are uploaded. A size marked IN STOCK can be sold past zero; a
-product out of stock cannot be bought. Add quantities on the **Stock** tab. A product listed as having
-other choices also needs **Options for products already in the shop**.
+| You give | What is different |
+|---|---|
+| Shopify export only | No cost price. |
+| Froogle files only | Active products only (type the ID for an inactive one). No SEO text, and fewer metafields. |
+| Both | Everything above is filled. |
+
+A size marked IN STOCK can be sold past zero; a product out of stock cannot be bought. Add quantities
+on the **Stock** tab. A product listed as having other choices also needs **Options for products already
+in the shop**.
 
 ### Fields the app fills
 

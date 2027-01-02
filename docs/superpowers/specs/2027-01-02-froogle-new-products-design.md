@@ -19,6 +19,10 @@ without building or splitting Excel files.
 The gallery file covers all brands. The browser sends only the rows of the chosen products.
 If a product has no gallery row, the export's pictures are used.
 
+**Changed 2027-01-02:** staff need either the Shopify export or the Froogle files, not both, plus
+the gallery file. One file box takes them all and knows each by its columns. The export alone has no
+cost price. The Froogle files alone upload Active products and fill no SEO text.
+
 ## What the screen does
 
 A section "New products from Froogle files" on the Convert from CFS tab: four file boxes, an

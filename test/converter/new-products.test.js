@@ -30,7 +30,7 @@ const data = {
 
 test("makes collections and products with codes, metafields, stock rule and gallery", async () => {
   const out = await buildNewProducts(data, { works: async (url) => !url.includes("gone") });
-  assert.deepEqual(out.problems, [{ id: "9", name: "", reason: "it is not in the Shopify export" }]);
+  assert.deepEqual(out.problems, [{ id: "9", name: "", reason: "it is not in the files" }]);
   assert.deepEqual(out.files.map((f) => f.name), ["1-collections.xlsx", "2-products.xlsx"]);
   assert.deepEqual(out.collections, ["Maze Oak"]);
   const read = await readWorkbook(out.files[1].bytes);
@@ -60,4 +60,42 @@ test("a size with no name, and a product with options, are reported", async () =
   const extra = { ...data.variants[0], iProAttrId: "63", headerTxt: "Accessories", Option: "Cover" };
   const options = await buildNewProducts({ ...data, ids: ["6"], variants: [...data.variants, extra] }, { works: async () => true });
   assert.ok(options.warnings.some((w) => w.startsWith("6: ") && w.includes("Options for products already in the shop")));
+});
+
+test("either source makes products on its own", async () => {
+  const opened = async (more) => {
+    const out = await buildNewProducts({ ...data, ...more }, { works: async () => true });
+    assert.deepEqual(out.problems, []);
+    const catalog = checkCatalog(await readWorkbook(out.files.at(-1).bytes));
+    return [...catalog.products.values()].map((p) => productInput(p));
+  };
+
+  const froogle = {
+    ids: ["5", "6"],
+    shopify: [],
+    gallery: [],
+    products: [
+      { "Product Id": "5", "Product Name": "Oak Set", "Shopify SKU": "UD-5", "Product Code": "WIN-1", "Sale Price": "100.00", "Disc Price": "80.00", Range: "Maze Oak", Shape: "Oval", "Thumb Image": "https://cdn.test/thumb.jpg" },
+      { "Product Id": "6", "Product Name": "Table", "Product Code": "SIC-1" },
+    ],
+    variants: data.variants.map((v) => ({ ...v, Price: "100", DiscPrice: "84.999" })),
+  };
+  const [set, table] = await opened(froogle);
+  assert.deepEqual([set.title, set.variants[0].sku, set.variants[0].price, set.variants[0].compareAtPrice], ["Oak Set", "UD-5", "80.00", "100.00"]);
+  assert.deepEqual([set.files.length, set.metafields.map((m) => m.key)], [1, ["product_code", "iproductid", "shape"]]);
+  assert.deepEqual(table.variants.map((v) => [v.sku, v.price, v.metafields[0].value]), [["UD-6-61", "85.00", "SIC-210"], ["UD-6-62", "85.00", "SIC-240"]]);
+
+  const code = "Product Code (product.metafields.custom.product_code)";
+  const [only, sized] = await opened({
+    ids: ["5", "6"],
+    products: [],
+    variants: [],
+    shopify: [
+      { ...data.shopify[0], [code]: "WIN-1" },
+      { ...data.shopify[1], "Option1 Value": "Default", "Option2 Value": "210cm", "Google Shopping / MPN": "SIC-210" },
+      { ...data.shopify[2], "Option1 Value": "Default", "Option2 Value": "240cm", "Google Shopping / MPN": "SIC-240" },
+    ],
+  });
+  assert.equal(only.variants[0].metafields[0].value, "WIN-1");
+  assert.deepEqual(sized.variants.map((v) => [v.optionValues[0].name, v.metafields[0].value]), [["210cm", "SIC-210"], ["240cm", "SIC-240"]]);
 });

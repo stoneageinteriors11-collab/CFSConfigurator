@@ -582,9 +582,9 @@
     "semantic_hash": ""
   },
   "app/import/spreadsheet.server.js": {
-    "mtime": 1797425791.9400718,
-    "seen": 1797426168.6720364,
-    "ast_hash": "1de7d42fdf88e3c89482b7f77b2e1e10",
+    "mtime": 1798877351.8943536,
+    "seen": 1798877555.4702332,
+    "ast_hash": "1089dfa70174826429bdb818de417aa9",
     "semantic_hash": ""
   },
   "test/import/spreadsheet.test.js": {
@@ -1002,9 +1002,9 @@
     "semantic_hash": ""
   },
   "docs/PRODUCTS-AND-OPTIONS.md": {
-    "mtime": 1797425824.6251075,
-    "seen": 1797426168.6720364,
-    "ast_hash": "0e3439f4b6e2988b7924b4da17f891a3",
+    "mtime": 1798877500.2487392,
+    "seen": 1798877555.4702332,
+    "ast_hash": "0342e28367c9bf8f9d2aa89b25ddc5c4",
     "semantic_hash": ""
   },
   "test/converter/convert.test.js": {
@@ -1020,9 +1020,9 @@
     "semantic_hash": ""
   },
   "app/import/catalog.js": {
-    "mtime": 1797668218.7754805,
-    "seen": 1797668456.2621033,
-    "ast_hash": "c2251a01f0d75c3805e80df47d5ee6c8",
+    "mtime": 1798877351.9793432,
+    "seen": 1798877555.4702332,
+    "ast_hash": "51cc917986e83a791eb12eaa8eda636c",
     "semantic_hash": ""
   },
   "app/import/catalog.server.js": {
@@ -1044,15 +1044,15 @@
     "semantic_hash": ""
   },
   "app/import/details.server.js": {
-    "mtime": 1797487777.2625377,
-    "seen": 1797487938.418462,
-    "ast_hash": "fa950094a769b37aca6881d1cd727609",
+    "mtime": 1798877469.395329,
+    "seen": 1798877555.4702332,
+    "ast_hash": "dbed2f2deb2ec3e153fcad7a96ab293e",
     "semantic_hash": ""
   },
   "app/import/update.js": {
-    "mtime": 1797668218.7754805,
-    "seen": 1797668456.2621033,
-    "ast_hash": "04af568c652379cf14fd5d13d577af3e",
+    "mtime": 1798877352.0194995,
+    "seen": 1798877555.4702332,
+    "ast_hash": "1f1695743e2d5117edbdf7c87b0a2144",
     "semantic_hash": ""
   },
   "app/routes/app.import.export.jsx": {
@@ -1074,9 +1074,9 @@
     "semantic_hash": ""
   },
   "app/convert/convert-panel.jsx": {
-    "mtime": 1798715062.2576818,
-    "seen": 1798715123.871127,
-    "ast_hash": "58c73ac5c6677bf6943754eb230adadc",
+    "mtime": 1798877408.134476,
+    "seen": 1798877555.4702332,
+    "ast_hash": "78448b6640aeea55d9afd4b5ac3bc24d",
     "semantic_hash": ""
   },
   "app/convert/convert.js": {
@@ -1140,15 +1140,15 @@
     "semantic_hash": ""
   },
   "app/convert/bulk-section.jsx": {
-    "mtime": 1798715062.2566812,
-    "seen": 1798715123.871127,
-    "ast_hash": "efd5d23aa7b5180edf5ecb783f3ba9db",
+    "mtime": 1798877408.1439908,
+    "seen": 1798877555.4702332,
+    "ast_hash": "d2d3cc615e431482b07ae72bf5863c69",
     "semantic_hash": ""
   },
   "app/convert/bulk.js": {
-    "mtime": 1797423568.378477,
-    "seen": 1797423611.8102515,
-    "ast_hash": "3dd06237982c585393ff97877eac3053",
+    "mtime": 1798877408.203126,
+    "seen": 1798877555.4702332,
+    "ast_hash": "2f7f06bbb64f9cb422e1274dea778105",
     "semantic_hash": ""
   },
   "app/routes/app.import.bulk.jsx": {
@@ -1236,9 +1236,9 @@
     "semantic_hash": ""
   },
   "docs/TEAM-GUIDE.md": {
-    "mtime": 1797668434.7978318,
-    "seen": 1797668456.2621033,
-    "ast_hash": "40157fab723585b8bf394d33e2ea4407",
+    "mtime": 1798877500.2487392,
+    "seen": 1798877555.4702332,
+    "ast_hash": "6a7927411e502e11033521fb8bb82361",
     "semantic_hash": ""
   },
   "docs/team-guide.html": {
@@ -1629,6 +1629,60 @@
     "mtime": 1798715061.9275355,
     "seen": 1798715123.871127,
     "ast_hash": "0a633504673a3fed09cce2058f5ce331",
+    "semantic_hash": ""
+  },
+  "app/convert/new-products-pick.js": {
+    "mtime": 1798877469.393328,
+    "seen": 1798877555.4702332,
+    "ast_hash": "12801cf18b5ab6b397a87a90d43cb1b3",
+    "semantic_hash": ""
+  },
+  "app/convert/new-products-section.jsx": {
+    "mtime": 1798877407.723555,
+    "seen": 1798877555.4702332,
+    "ast_hash": "25db0b33d00cdbdd1559f24e1ce3e96d",
+    "semantic_hash": ""
+  },
+  "app/convert/new-products.js": {
+    "mtime": 1798877469.394328,
+    "seen": 1798877555.4702332,
+    "ast_hash": "0692cf57cd0519e721ae8d679871b97e",
+    "semantic_hash": ""
+  },
+  "app/import/metafields.js": {
+    "mtime": 1798877351.469937,
+    "seen": 1798877555.4702332,
+    "ast_hash": "27c40215bb288b6aa63da7d51022620a",
+    "semantic_hash": ""
+  },
+  "app/routes/app.import.froogle-new.jsx": {
+    "mtime": 1798877407.5294807,
+    "seen": 1798877555.4702332,
+    "ast_hash": "639f9ef0c74688298532f033f338f971",
+    "semantic_hash": ""
+  },
+  "test/converter/new-products.test.js": {
+    "mtime": 1798877469.393328,
+    "seen": 1798877555.4702332,
+    "ast_hash": "0180f7e268713489d77ed7aea6d37ea2",
+    "semantic_hash": ""
+  },
+  "test/import/metafields.test.js": {
+    "mtime": 1798877325.3591628,
+    "seen": 1798877555.4702332,
+    "ast_hash": "6d1e87ec34395679bdb86364bbbcbe0d",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2027-01-02-froogle-new-products.md": {
+    "mtime": 1798877469.3963299,
+    "seen": 1798877555.4702332,
+    "ast_hash": "55b4b6961f86c98a389563d954b486a3",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2027-01-02-froogle-new-products-design.md": {
+    "mtime": 1798877469.395329,
+    "seen": 1798877555.4702332,
+    "ast_hash": "3501133a1cf20a7c78e1dc1af543fb38",
     "semantic_hash": ""
   },
   "package-lock.json": {
