@@ -1236,9 +1236,9 @@
     "semantic_hash": ""
   },
   "docs/TEAM-GUIDE.md": {
-    "mtime": 1798877500.2487392,
-    "seen": 1798877555.4702332,
-    "ast_hash": "6a7927411e502e11033521fb8bb82361",
+    "mtime": 1798877805.6351457,
+    "seen": 1798877903.7633028,
+    "ast_hash": "bacfc1b284179394ced18d8449b4f1e3",
     "semantic_hash": ""
   },
   "docs/team-guide.html": {
@@ -1632,21 +1632,21 @@
     "semantic_hash": ""
   },
   "app/convert/new-products-pick.js": {
-    "mtime": 1798877469.393328,
-    "seen": 1798877555.4702332,
-    "ast_hash": "12801cf18b5ab6b397a87a90d43cb1b3",
+    "mtime": 1798877742.995139,
+    "seen": 1798877903.7633028,
+    "ast_hash": "3af28196b31796872cf95647ba9562e6",
     "semantic_hash": ""
   },
   "app/convert/new-products-section.jsx": {
-    "mtime": 1798877407.723555,
-    "seen": 1798877555.4702332,
-    "ast_hash": "25db0b33d00cdbdd1559f24e1ce3e96d",
+    "mtime": 1798877805.6341472,
+    "seen": 1798877903.7633028,
+    "ast_hash": "6f24c8ec15e889ffb11e044ec4f6cc77",
     "semantic_hash": ""
   },
   "app/convert/new-products.js": {
-    "mtime": 1798877469.394328,
-    "seen": 1798877555.4702332,
-    "ast_hash": "0692cf57cd0519e721ae8d679871b97e",
+    "mtime": 1798877743.035672,
+    "seen": 1798877903.7633028,
+    "ast_hash": "f2f204a3510f31065d708eaeeddd02e9",
     "semantic_hash": ""
   },
   "app/import/metafields.js": {
@@ -1662,9 +1662,9 @@
     "semantic_hash": ""
   },
   "test/converter/new-products.test.js": {
-    "mtime": 1798877469.393328,
-    "seen": 1798877555.4702332,
-    "ast_hash": "0180f7e268713489d77ed7aea6d37ea2",
+    "mtime": 1798877770.2503154,
+    "seen": 1798877903.7633028,
+    "ast_hash": "d6271065a523d702cb3dd640f0347459",
     "semantic_hash": ""
   },
   "test/import/metafields.test.js": {
@@ -1680,9 +1680,9 @@
     "semantic_hash": ""
   },
   "docs/superpowers/specs/2027-01-02-froogle-new-products-design.md": {
-    "mtime": 1798877469.395329,
-    "seen": 1798877555.4702332,
-    "ast_hash": "3501133a1cf20a7c78e1dc1af543fb38",
+    "mtime": 1798877805.636145,
+    "seen": 1798877903.7633028,
+    "ast_hash": "97e4871b469ae52fad9cc9f4785972e7",
     "semantic_hash": ""
   },
   "package-lock.json": {

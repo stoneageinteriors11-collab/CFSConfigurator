@@ -110,6 +110,8 @@ export function NewProductsSection({ read, canWrite, channels, saveProblems }) {
         channels={channels}
         prepare={prepare}
         saveProblems={saveProblems}
+        // At most 20 pictures a product keeps a batch under the 1,000 links one file may hold.
+        batchSize={40}
       />
     </>
   );

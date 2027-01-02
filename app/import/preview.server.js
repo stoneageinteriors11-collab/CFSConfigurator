@@ -13,6 +13,7 @@ import { costWarnings } from "./cost-checks.js";
 import { checkSharedOptions, warmSharedOptions } from "./shared-options.server.js";
 import { sameProduct } from "./same-product.js";
 import { findCopies, outsidePictures, withCopies } from "./files.server.js";
+import { pictureLoads } from "./picture-check.server.js";
 import { MAX_SIZE_ROWS, pictureChecker, planSizePictures, sizeRows } from "./size-pictures.server.js";
 import { readWorkbook } from "./spreadsheet.server.js";
 
@@ -157,7 +158,8 @@ export async function prepareImport(graphql, bytes, { inspect, only } = {}) {
   ];
   if (links.length > MAX_SIZE_ROWS) return nothing(refused(`The file has more than ${MAX_SIZE_ROWS} picture links; split it`));
   if (links.length) {
-    const results = await check(links.map((l) => l.url));
+    // Only whether they load matters here, so they are not downloaded.
+    const results = await pictureChecker(inspect ?? pictureLoads)(links.map((l) => l.url));
     for (const { url, ...where } of links) {
       const { error } = results.get(url);
       if (error) errors.push({ ...where, message: `Picture not usable: ${error}` });

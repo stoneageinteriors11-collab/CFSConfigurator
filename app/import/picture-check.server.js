@@ -57,12 +57,12 @@ async function checkedUrl(text, lookup) {
 }
 
 /** The picture's bytes. Throws, with a message for staff, when it cannot be fetched safely. */
-export async function downloadPicture(link, { fetch: fetcher = fetch, lookup = dnsLookup, maxBytes = MAX_BYTES } = {}) {
+export async function downloadPicture(link, { fetch: fetcher = fetch, lookup = dnsLookup, maxBytes = MAX_BYTES, method = "GET" } = {}) {
   let next = link;
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const url = await checkedUrl(next, lookup);
-    const response = await fetcher(url, { redirect: "manual", signal });
+    const response = await fetcher(url, { method, redirect: "manual", signal });
     const location = response.headers.get("location");
     if (response.status >= 300 && response.status < 400 && location) {
       next = new URL(location, url).href;
@@ -79,6 +79,17 @@ export async function downloadPicture(link, { fetch: fetcher = fetch, lookup = d
     return Buffer.concat(chunks);
   }
   throw new Error("the link redirects too many times");
+}
+
+// Links that have loaded: a bulk upload asks about each one again while checking its file.
+const loaded = new Set();
+
+/** Resolves when the link answers, without downloading the picture. Throws as downloadPicture does. */
+export async function pictureLoads(link, options) {
+  if (loaded.has(link)) return;
+  await downloadPicture(link, { ...options, method: "HEAD" });
+  if (loaded.size > 20_000) loaded.clear();
+  loaded.add(link);
 }
 
 /**

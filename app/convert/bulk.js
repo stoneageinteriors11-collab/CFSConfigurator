@@ -72,16 +72,18 @@ async function uploadBatch(api, ids, { publish, done, wait, onStep }) {
         for (const r of results)
           if (r.status !== "imported" || r.ready === false) failed.set(r.cfsProductId, { id: r.cfsProductId, name: r.title, reason: r.message });
       };
+      // With no options to add, products are made visible as they are made, saving a second pass.
+      const direct = publish && !converted.files.some((f) => TAB_OF[f.name[0]] === "options");
       for (const file of converted.files) {
         const tab = TAB_OF[file.name[0]];
         const channels = tab === "collections" && publish?.channels.length ? { active: false, channels: publish.channels } : null;
-        note(await step(`Uploading ${tab}`, file, tab, channels));
+        note(await step(`Uploading ${tab}`, file, tab, tab === "products" && direct ? publish : channels));
         if (tab === "collections") collections.push(...(converted.collections ?? []));
       }
       // Made visible last, once options are on, and never for a product that had a problem.
       // Shopify's search must have caught up, or a new product would be taken as missing.
-      if (publish) await wait(PAUSE_MS);
-      if (publish)
+      if (publish && !direct) await wait(PAUSE_MS);
+      if (publish && !direct)
         for (const file of converted.files.filter((f) => TAB_OF[f.name[0]] === "products"))
           note(await step("Publishing products", file, "products", { ...publish, hold: [...failed.keys()] }));
       problems.push(...failed.values());
@@ -107,12 +109,12 @@ async function uploadBatch(api, ids, { publish, done, wait, onStep }) {
  * onProgress gets { done, total, uploaded, problems } after each batch, and onStep a sentence
  * saying what is happening now. stopped() ends the run before the next batch.
  */
-export async function bulkUpload(api, ids, { publish = null, onProgress, onStep = () => {}, stopped = () => false, wait }) {
+export async function bulkUpload(api, ids, { publish = null, onProgress, onStep = () => {}, stopped = () => false, wait, batchSize = BULK_BATCH }) {
   const progress = { done: 0, total: ids.length, uploaded: 0, problems: [], warnings: [] };
   // Collections made in this run, so a later batch cannot make one a second time.
   const made = new Set();
-  for (let at = 0; at < ids.length && !stopped(); at += BULK_BATCH) {
-    const batch = ids.slice(at, at + BULK_BATCH);
+  for (let at = 0; at < ids.length && !stopped(); at += batchSize) {
+    const batch = ids.slice(at, at + batchSize);
     const range = `Products ${at + 1} to ${at + batch.length}`;
     let result;
     try {

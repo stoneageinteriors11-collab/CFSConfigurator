@@ -5,7 +5,7 @@ import { buildNewProducts } from "../convert/new-products.js";
 import { NEW_FILES } from "../convert/new-products-pick.js";
 import { writesAllowed } from "../import/import-run.server.js";
 import { ensureDefinitions } from "../import/metafields.js";
-import { downloadPicture } from "../import/picture-check.server.js";
+import { pictureLoads } from "../import/picture-check.server.js";
 
 const MAX_IDS = 100;
 const refuse = (message) => Response.json({ errors: [message] }, { status: 400 });
@@ -20,7 +20,7 @@ export const action = async ({ request }) => {
   if (!writesAllowed(session.shop)) return refuse("Importing is not switched on for this store");
 
   const { keys, ...result } = await buildNewProducts(data, {
-    works: (url) => downloadPicture(url).then(() => true, () => false),
+    works: (url) => pictureLoads(url).then(() => true, () => false),
   });
   const missing = keys.filter((key) => !ready.has(`${session.shop} ${key}`));
   if (missing.length) {

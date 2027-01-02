@@ -1,7 +1,7 @@
 // "Upload straight to the shop": runs the bulk upload and shows how far it is.
 import { useRef, useState } from "react";
 import { PublishChoice } from "../import/panels.jsx";
-import { bulkUpload } from "./bulk.js";
+import { BULK_BATCH, bulkUpload } from "./bulk.js";
 import Button from "../ui/button.jsx";
 
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -35,7 +35,7 @@ const timeLeft = (ms) => {
 };
 
 /** prepare(report) reads the chosen files and resolves to convert(ids, skipCollections). */
-export function BulkSection({ ids, ready, canWrite, channels, prepare, saveProblems }) {
+export function BulkSection({ ids, ready, canWrite, channels, prepare, saveProblems, batchSize = BULK_BATCH }) {
   const [agreed, setAgreed] = useState(false);
   const [choice, setChoice] = useState({ active: false, channels: [] });
   const [running, setRunning] = useState(false);
@@ -56,6 +56,7 @@ export function BulkSection({ ids, ready, canWrite, channels, prepare, saveProbl
         publish: choice.active || choice.channels.length ? choice : null,
         stopped: () => stop.current,
         onStep: setStep,
+        batchSize,
         wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
         onProgress: (p) => setProgress({ ...p, left: ((Date.now() - started) / p.done) * (p.total - p.done) }),
       });
@@ -71,7 +72,7 @@ export function BulkSection({ ids, ready, canWrite, channels, prepare, saveProbl
     <s-section heading="Upload straight to the shop">
       <s-stack direction="block" gap="base">
         <s-paragraph>
-          Converts and uploads all {ids.length.toLocaleString("en-GB")} products given above, 20 at a time: collections,
+          Converts and uploads all {ids.length.toLocaleString("en-GB")} products given above, {batchSize} at a time: collections,
           products, then options. Keep this page open and the computer awake. If it stops, press it again: what is already
           uploaded is skipped.
         </s-paragraph>

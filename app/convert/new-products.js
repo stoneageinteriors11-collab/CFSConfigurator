@@ -211,7 +211,7 @@ function build(id, { info, rows, choices, gallery }, unknown) {
  * the metafields the products fill.
  */
 export async function buildNewProducts(data, { works }) {
-  const check = limited(works, 8);
+  const check = limited(works, 16);
   const info = new Map(data.products.map((r) => [r["Product Id"], r]));
   const choices = groupBy(data.variants, (r) => r["Product Id"]);
   const gallery = new Map(data.gallery.map((r) => [r.iProductId, r]));

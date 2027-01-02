@@ -52,3 +52,17 @@ test("products are made active only after their options, and collections are mad
   );
   assert.deepEqual(api.calls.filter((c) => c[0] === "convert").map((c) => c[2]), [0, 1]);
 });
+
+test("with no options to add, products are published as they are uploaded, in one pass", async () => {
+  const api = fakeApi();
+  const convert = api.convert;
+  api.convert = async (...args) => {
+    const out = await convert(...args);
+    return { ...out, files: out.files.slice(0, 2) };
+  };
+  await bulkUpload(api, ["1", "2", "3"], { publish: { active: true, channels: [] }, wait: noWait, batchSize: 2 });
+  assert.deepEqual(
+    api.calls.filter((c) => c[0] === "start").map((c) => [c[1], c[2]]),
+    [["collections", null], ["products", true], ["collections", null], ["products", true]],
+  );
+});
